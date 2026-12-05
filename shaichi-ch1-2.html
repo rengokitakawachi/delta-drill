@@ -355,6 +355,8 @@ body.incard header{display:none}
     <div class="btnrow">
       <button class="mbtn primary" onclick="start('auto')">おまかせ出題
         <small>最後に読んで進んだページの未出題を先に、あとは忘れかけている問題から出します（対象 <span id="dailyN">0</span>問）</small></button>
+      <button class="mbtn" onclick="start('auto5')">おまかせ5問
+        <small>おまかせ出題と同じ順で、先頭の5問だけ出します。続けて押すと、次の5問が出ます</small></button>
       <button class="mbtn resume" id="btnResume" onclick="resume()" style="display:none">▶ 続きから
         <small id="resumeN"></small></button>
       <button class="mbtn" id="btnRev" onclick="start('review')">復習優先出題
@@ -519,7 +521,7 @@ let Q=[], CHS=[], YKS={};   // YKS: 横断の比較（論点の名前→{t,r}）
 /* 版スタンプ。VER は「この行を伏せたファイル内容」の sha256 先頭8桁で、
    npm test（scripts/version-stamp.mjs）が一致を強制する。
    内容を変えれば必ず変わるので、画面の値を見れば新旧を判別できる。 */
-const VER='62deecdd';
+const VER='7de5e4ea';
 const KEY=BOOK.key;                    // 手元の記録の保存先（冊ごと）
 const LV=['未学習','要復習','不安あり','覚えた','完璧'];
 const LVC=['#64748b','#ef4444','#eab308','#22c55e','#3b82f6'];
@@ -1431,9 +1433,9 @@ function start(mode){
     pool=shuffle(A.filter(q=>box(q.id)===0)).slice(0,GOAL);
   else {                                   // auto: 進んだページの未出題を先に、残りを忘れている見込みの高い順に（完璧の手前で7日たたない問題は除く）
     const fresh=shuffle(A.filter(q=>box(q.id)===0&&inNewSpan(q)));
-    pool=fresh.concat(byPriority(A.filter(q=>box(q.id)>0&&!waitPerfect(q.id)&&daysSince(q.id)!==0))).slice(0,GOAL);   // 今日答えた問題は出さない（クリアランス）
+    pool=fresh.concat(byPriority(A.filter(q=>box(q.id)>0&&!waitPerfect(q.id)&&daysSince(q.id)!==0))).slice(0,mode==='auto5'?5:GOAL);   // 今日答えた問題は出さない（クリアランス）。auto5 は先頭の5問だけ（すきま時間用・2026-12-05 木下氏）
   }
-  if(!pool.length){alert(mode==='auto'?'対象の問題がありません。新しい問題は、読んだページを記録すると、進んだところから出ます（「未出題から」でも出せます）':'対象の問題がありません');return;}
+  if(!pool.length){alert(mode==='auto'||mode==='auto5'?'対象の問題がありません。新しい問題は、読んだページを記録すると、進んだところから出ます（「未出題から」でも出せます）':'対象の問題がありません');return;}
   idx=0;lg('start',{mode:mode,n:pool.length});
   document.getElementById('home').style.display='none';
   document.getElementById('card').style.display='flex';load();saveSession();
