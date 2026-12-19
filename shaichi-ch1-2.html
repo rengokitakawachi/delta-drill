@@ -521,7 +521,7 @@ let Q=[], CHS=[], YKS={};   // YKS: 横断の比較（論点の名前→{t,r}）
 /* 版スタンプ。VER は「この行を伏せたファイル内容」の sha256 先頭8桁で、
    npm test（scripts/version-stamp.mjs）が一致を強制する。
    内容を変えれば必ず変わるので、画面の値を見れば新旧を判別できる。 */
-const VER='d7e2db63';
+const VER='bd0611d5';
 const KEY=BOOK.key;                    // 手元の記録の保存先（冊ごと）
 const LV=['未学習','要復習','不安あり','覚えた','完璧'];
 const LVC=['#64748b','#ef4444','#eab308','#22c55e','#3b82f6'];
@@ -604,6 +604,8 @@ function stOf(id){ return ALL ? (SB[IDB[id]]||{p:{}}) : S; }
 function rec(id){ return stOf(id).p[id]; }
 function readDay(back){ const d=dayD(); d.setDate(d.getDate()-(back||0)); return ymd(d); }
 function readMax(no){ const s=stR(no); let m=0; for(const k in s.read) m=Math.max(m,(s.read[k]||{}).p||0); return m; }
+/* 最後まで読んだ冊（その冊の問題の最後のページまで読んだ）。出題範囲の表示に読んだページを書かない（2026-12-19 木下氏） */
+function readEnd(no){ const m=readMax(no); if(!m) return false; let t=0; for(const q of Q) if(pb(q)===no) t=Math.max(t,+q.page||0); return t>0 && m>=t; }
 function saveRead(){
   const el=document.getElementById('rdP'), v=parseInt(el.value,10);
   if(!(v>0)){ alert('読み終えたページを数字で入れてください'); return; }
@@ -966,7 +968,7 @@ function renderHome(){
   document.getElementById('chlist').style.display=ALL?'none':'';
   document.querySelectorAll('.rangehd button').forEach(e=>e.style.display=ALL?'none':'');
   if(ALL){
-    const rd=LB.filter(b=>readMax(b.no)).map(b=>b.mark+'p.'+readMax(b.no));
+    const rd=LB.filter(b=>readMax(b.no)&&!readEnd(b.no)).map(b=>b.mark+'p.'+readMax(b.no));
     document.getElementById('rangeN').textContent=`${LB.map(b=>b.mark).join('')}の全章（${QR().length}問）`
       + (rd.length ? `　読んだページまで（${rd.join('・')}）` : '');
   }else{
@@ -974,7 +976,7 @@ function renderHome(){
   const avail=CHS.filter(c=>QA().some(q=>q.ch===c.n)).length;
   const rm=readMax(); document.getElementById('rdBook').textContent=BOOK.mark+BOOK.tag;
   document.getElementById('rangeN').textContent = (!sel.length ? '全章' : sel.length>=avail ? `全章（全選択・${QR().length}問）` : `${sel.join('・')}（${QR().length}問）`)
-    + (rm ? `　p.${rm}まで（${QR().length}問）` : '');
+    + (rm && !readEnd(BOOK.no) ? `　p.${rm}まで（${QR().length}問）` : '');
   { const ds=Object.keys(S.read).filter(k=>(S.read[k]||{}).p===rm).sort(), last=ds[ds.length-1];
     document.getElementById('rdNow').textContent = rm
       ? `いま：p.${rm} まで（${+last.slice(5,7)}/${+last.slice(8,10)} 記録）。これより後ろのページの問題は出しません`
