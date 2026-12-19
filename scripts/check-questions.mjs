@@ -37,6 +37,13 @@ for (const f of books) {
     Q.push(q);
   }
 }
+// ⑪キーワードは、2027年版の冊がそろうたびに、その冊の用語を足す（2026-12-19 木下氏。⑦を出したとき⑪を落とした）。
+// 出している2027年版の冊（ready・kw でない）ごとに、sb がその冊の用語が1つ以上あること。
+{
+  const ready = [...html.matchAll(/\{no:'(\d{2})'[^}\n]*?ed:'2027',ready:true(?!,kw)/g)].map((m) => m[1]);
+  const sb = new Set(Q.filter((q) => String(q.id).startsWith('11-')).map((q) => q.sb));
+  for (const no of ready) if (!sb.has(no)) errs.push(`⑪キーワードに ${no} の冊の用語が無い（冊を出したら、その冊の用語を q11/build-q11.mjs に足す）`);
+}
 const seenId = new Set(), seenNo = new Set();
 for (const q of Q) {
   if (seenId.has(q.id)) errs.push(`名札 ${q.id} が重なっている`);
