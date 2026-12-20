@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>制度別 要点シート</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eceff4,#0b1220);--paper:light-dark(#ffffff,#141c2e);--ink:light-dark(#111827,#e5e9f2);
+--mute:light-dark(#5b6475,#9aa5ba);--line:light-dark(#cfd5df,#2b3650);--band:#1f3a68;--acc:#c2185b;--ans:light-dark(#c2185b,#ff7aa8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.bar{max-width:900px;margin:0 auto;padding:14px 16px 6px}
+.bar h1{font-size:20px;margin:0 0 8px}
+.tabs,.modes{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tabs button,.modes button,.pbtn{appearance:none;font:600 14px "Noto Sans JP",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true],.modes button[aria-pressed=true]{border-color:var(--band);background:var(--band);color:#fff}
+.tabs button[disabled]{opacity:.45;cursor:default}
+.books{padding-bottom:6px;border-bottom:2px solid var(--line)}
+.books button{font-size:15px}
+.books button small{font-weight:400;opacity:.8;font-size:11px}
+.pbtn{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 2px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--paper)}
+.timer .clock{font:700 24px/1 ui-monospace,Menlo,monospace;min-width:5.2em;font-variant-numeric:tabular-nums}
+.timer .clock.run{color:var(--acc)}
+.timer button{appearance:none;font:600 14px "Noto Sans JP",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--band);background:var(--band);color:#fff;cursor:pointer}
+.timer button[disabled]{opacity:.4;cursor:default}
+.timer #stop{background:var(--acc);border-color:var(--acc)}
+.timer .tot{font-size:13px;color:var(--mute)}
+.timer .tot b{color:var(--ink)}
+/* 紙 */
+.sheet{background:var(--paper);max-width:900px;margin:10px auto 40px;padding:22px 26px;border:1px solid var(--line);border-radius:6px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:3px solid var(--band);padding-bottom:4px;margin-bottom:8px}
+.sh h2{margin:0;font-size:21px;font-weight:900}
+.sh .meta{font-size:11px;color:var(--mute);text-align:right}
+.name{font-size:11px;color:var(--mute)}
+.cols{column-count:2;column-gap:20px}
+@media(max-width:700px){.cols{column-count:1}.sheet{padding:16px}}
+.sec{break-inside:avoid;margin:0 0 9px}
+.sec h3{font-size:13.5px;margin:0 0 3px;padding:2px 8px;background:var(--band);color:#fff;border-radius:4px;display:flex;justify-content:space-between;gap:6px}
+.sec h3 small{font-weight:400;opacity:.85;font-size:10.5px}
+.sec ul{margin:0;padding-left:1.05em}
+.sec li{margin:2px 0;font-size:12.5px;line-height:1.75}
+.sec li.sub{list-style:"・";margin-left:.6em}
+.b{display:inline-block;border-bottom:1.2px solid var(--ink);min-width:2.2em;padding:0 3px;text-align:center;line-height:1.25;color:transparent}
+.mode-ans .b{color:var(--ans);font-weight:700}
+.mode-fill .b{cursor:pointer;border-radius:3px 3px 0 0}
+.mode-fill .b:hover{background:light-dark(#fde7ef,#3a1526)}
+.mode-fill .b.show{color:var(--ans);font-weight:700}
+.b:focus-visible{outline:2px solid #4c8dff;outline-offset:1px}
+.prompt{font-size:12.5px;margin:2px 0}
+.lines{background-image:repeating-linear-gradient(to bottom,transparent 0 21px,var(--line) 21px 22px);border-left:2px solid var(--line)}
+footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+@page{size:A4;margin:9mm}
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff;color:#000;font-size:11px}
+  .bar{display:none}
+  .sheet{max-width:none;margin:0;padding:0;border:0;border-radius:0}
+  .sec h3{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mode-ans .b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .lines{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mode-fill .b.show{color:transparent!important;background:none}
+  .sec{margin:0 0 6px}
+  .sec li{font-size:10.6px;line-height:1.62;margin:1px 0}
+  .sec h3{font-size:12px}
+  .prompt{font-size:10.6px}
+  .cols{column-gap:14px}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>制度別 要点シート（アウトプット練習）</h1>
+  <div class="tabs books" role="tablist" id="books" aria-label="冊"></div>
+  <div class="tabs" role="tablist" id="tabs" aria-label="制度"></div>
+  <div class="modes" id="modes" aria-label="表示">
+    <button type="button" data-m="fill">穴埋め</button>
+    <button type="button" data-m="blank">白紙</button>
+    <button type="button" data-m="ans">答え</button>
+    <button type="button" id="hideall">空欄をすべて隠す</button>
+    <button type="button" class="pbtn" id="print">この表示を印刷</button>
+  </div>
+  <div class="timer" aria-label="学習時間">
+    <span class="clock" id="clock">0:00</span>
+    <button type="button" id="start">スタート</button>
+    <button type="button" id="stop" disabled>ストップ</button>
+    <span class="tot" id="tot" aria-live="polite">今日の合計 <b>0分</b></span>
+  </div>
+  <p class="hint">穴埋めでは、空欄を押すと答えが出ます（もう一度押すと隠れます）。スタートからストップまでの時間を記録します（1日の区切りは3:00。記録はこの端末の中だけに保存します）。穴埋め・白紙のどちらかを印刷して手で書き、答えを印刷して照らし合わせます。印刷は A4 縦1枚に収まるようにしています。</p>
+</div>
+<main class="sheet" id="sheet" role="tabpanel"></main>
+
+<script>
+{
+const SHEETS={
+ rourei:{title:'老齢基礎年金',law:'⑦国年 2027年度版（額は令和8年度の改定率で計算）',secs:[
+  {h:'1 支給要件',p:'p.109〜110 法26条・附則9条',w:'受給権が発生する3つの要件と、10年に足りないときの例外を書く。',n:5,items:[
+   '保険料納付済期間又は保険料免除期間（[[学生納付特例]]期間と[[納付猶予]]期間を除く）を有する',
+   '[[65]]歳に達した',
+   '保険料納付済期間＋保険料免除期間（学生納付特例・納付猶予を含む）が[[10]]年以上',
+   '例外：足りなくても、[[合算対象期間]]を合算して10年以上なら満たす',
+   '対象は[[大正15年4月2日]]以後に生まれた者'
+  ]},
+  {h:'2 期間の扱い',p:'p.111〜118',w:'第2号・第3号の期間の扱い、合算対象期間の性質と主な例、第3種被保険者の特例を書く。',n:6,items:[
+   '第2号被保険者期間のうち保険料納付済期間になるのは[[20]]歳以上[[60]]歳未満。それ以外は[[合算対象期間]]',
+   '第3号被保険者期間は[[保険料納付済期間]]',
+   '合算対象期間は[[受給資格期間]]には算入するが、[[年金額]]には反映しない',
+   {s:'例：昭和61年3月以前に任意加入できた（会社員の[[配偶者]]など）が加入しなかった期間'},
+   {s:'例：平成3年3月以前の20歳以上の[[学生]]の期間'},
+   {s:'例：昭和36年4月以後、[[日本国内に住所を有さず]]日本国籍があった20歳以上60歳未満の期間'},
+   '第3種被保険者の期間：S36.4〜S61.3は[[3分の4]]倍、S61.4〜H3.3は[[5分の6]]倍（[[受給資格期間]]の計算だけ）'
+  ]},
+  {h:'3 年金額',p:'p.119〜121 法27条',w:'満額の式と令和8年度の額、端数処理、480月に満たないときの式と免除期間の評価を書く。',n:7,items:[
+   '満額＝[[780,900]]円×[[改定率]]',
+   {s:'令和8年度：S31.4.2以後生まれ[[847,300]]円／S31.4.1以前生まれ[[844,900]]円'},
+   '端数：[[50]]円未満は切捨て、50円以上100円未満は[[100]]円に切上げ',
+   '満額でないとき：満額×（評価した月数）÷[[480]]',
+   {s:'4分の1免除[[8分の7]]・半額免除[[4分の3]]・4分の3免除[[8分の5]]・全額免除[[2分の1]]'},
+   {s:'学生納付特例期間・納付猶予期間は年金額に[[反映しない]]'},
+   '生計を維持する配偶者や子がいても、加算は[[行われない]]'
+  ]},
+  {h:'4 支給の繰上げ',p:'p.128〜135 法附則9条の2',w:'請求できる人、減額率、受給権の発生、繰上げの効果を書く。',n:7,items:[
+   '[[60]]歳以上65歳未満、[[任意加入被保険者]]でない、受給資格期間を満たす',
+   '減額率＝1000分の[[4]]×繰上げ月数（最高[[60]]月→[[24]]％）〔S37.4.2以後生まれ〕',
+   '請求があった[[日]]に受給権が発生する',
+   '老齢厚生年金の繰上げができる人は[[同時]]に請求する',
+   '請求は取り消せない。減額は[[生涯]]続く',
+   '[[寡婦年金]]の受給権は消滅する。[[任意加入被保険者]]になれない',
+   '振替加算は[[65]]歳に達するまで行われない（→「振替加算」のシート）'
+  ]},
+  {h:'5 支給の繰下げ',p:'p.136〜139 法28条',w:'申出できる人・できない人、増額率、支給の始期、申出のみなし、振替加算との関係を書く。',n:8,items:[
+   '[[66]]歳に達する前に請求していない受給権者が申出できる',
+   '65〜66歳の間に[[他の年金たる給付]]（障害基礎・遺族基礎・障害厚生・遺族厚生）の受給権者なら不可',
+   '増額率＝1000分の[[7]]×繰下げ月数（最大[[120]]月）',
+   '申出をした月の[[翌月]]から支給',
+   '66歳後に申出をした時点で75歳を過ぎていれば、[[75]]歳に達した日に申出があったものとみなす',
+   '70歳到達後に本来受給を選ぶと、請求日の[[5]]年前に申出があったものとみなす（[[80]]歳以後は除く）',
+   '老齢厚生年金の繰下げと同時に[[しなくてよい]]',
+   '振替加算は繰下げ受給から行われるが、[[増額されない]]'
+  ]},
+  {h:'6 失権・併給',p:'p.139・p.91〜93 法29条・20条',w:'受給権が消える事由と、65歳以上で一緒に受けられる厚生年金を書く。',n:3,items:[
+   '失権は[[死亡]]だけ（他の事由では消えない）',
+   '65歳以上は[[老齢厚生年金]]・[[遺族厚生年金]]と併給できる（障害厚生年金とは不可）',
+   '[[付加年金]]は老齢基礎年金と一緒に支給される'
+  ]}
+ ]},
+ furikae:{title:'振替加算',law:'⑦国年 2027年度版（額は令和8年度の改定率で計算）',secs:[
+  {h:'1 趣旨',p:'p.123〜124',w:'振替加算が何から何へ「振り替わる」のか、なぜ設けられたのかを書く。',n:4,items:[
+   '配偶者の老齢厚生年金などに付いていた[[加給年金額]]が、その配偶者が65歳になると、本人の[[老齢基礎年金]]に振り替わって加算される',
+   '旧法時代（S36.4〜S61.3）、会社員の配偶者の国民年金は[[任意加入]]だった',
+   '加入しなかった期間は[[合算対象期間]]で、年金額に反映しない→老齢基礎年金が低くなるのを防ぐ'
+  ]},
+  {h:'2 支給要件',p:'p.124〜125 昭60法附則14条',w:'振替加算が行われる3つの要件と、65歳後に要件を満たした場合を書く。',n:7,items:[
+   '老齢基礎年金の受給権者（[[65]]歳以上に限る）',
+   '❶ [[大正15年4月2日]]〜[[昭和41年4月1日]]に生まれた（昭和41年＝昭和61年－[[20]]歳）',
+   '❷ 65歳に達した日に、配偶者に[[生計を維持]]されていた',
+   {s:'配偶者＝老齢厚生年金（月数[[240]]以上）の受給権者、又は障害厚生年金（同一の支給事由の[[障害基礎年金]]の受給権者に限る）の受給権者'},
+   '❸ 65歳に達した日の[[前日]]に、配偶者の[[加給年金額]]の計算の基礎になっていた',
+   '夫婦ともに[[新法]]適用者の場合に行われる',
+   '65歳後に配偶者が要件に該当した場合も、その当時生計を維持されていれば[[加算される]]'
+  ]},
+  {h:'3 額・始期',p:'p.125〜126',w:'振替加算の額の式、生年月日による率の最高と最低、加算が始まる月を書く。',n:5,items:[
+   '額＝[[224,700]]円×改定率×生年月日に応じた率',
+   {s:'T15.4.2〜S2.4.1生まれは[[1.000]]（加給年金額と同額）、S36.4.2〜S41.4.1生まれは[[0.067]]'},
+   {s:'[[昭和41年4月2日]]以後生まれには支給されない'},
+   '加算すべき事由が生じた月の[[翌月]]から、老齢基礎年金の額を改定'
+  ]},
+  {h:'4 振替加算額の老齢基礎年金',p:'p.127',w:'納付済・免除期間がまったくない人に、振替加算だけの老齢基礎年金が出る場合を書く。',n:3,items:[
+   '保険料納付済期間・保険料免除期間をまったく有しない者が、[[学生納付特例期間]]・[[納付猶予期間]]と[[合算対象期間]]を合算して10年以上あり、振替加算の要件を満たす→振替加算額に相当する老齢基礎年金を支給'
+  ]},
+  {h:'5 行わない・止まる',p:'p.127',w:'振替加算が行われない場合、支給停止になる場合、離婚したときの扱いを書く。',n:4,items:[
+   '本人が老齢厚生年金など（月数[[240]]以上）を受けられるときは[[行わない]]',
+   '本人が[[障害]]を支給事由とする年金たる給付を受けられる間は[[支給停止]]（全額支給停止のときを除く）',
+   '配偶者と離婚しても、支給停止[[されない]]'
+  ]},
+  {h:'6 繰上げ・繰下げとの関係',p:'p.135・138',w:'老齢基礎年金を繰上げ・繰下げたとき、振替加算はどうなるかを書く。',n:3,items:[
+   '繰上げ：振替加算は[[65]]歳に達するまで行われない',
+   '繰下げ：振替加算は繰下げ受給から行われるが、[[増額されない]]'
+  ]}
+ ]},
+ shogai:{title:'障害基礎年金',law:'⑦国年 2027年度版（額は令和8年度の改定率で計算）',secs:[
+  {h:'1 支給要件（原則）',p:'p.148〜150 法30条',w:'障害基礎年金の4つの種類と、原則の3つの要件（初診日・障害認定日・保険料納付）と特例を書く。',n:8,items:[
+   '種類：原則・[[事後重症]]・[[基準障害]]・[[20歳前の傷病]]による障害基礎年金',
+   '初診日要件：初診日に[[被保険者]]、又は被保険者であった者で日本国内に住所があり[[60]]歳以上[[65]]歳未満',
+   {s:'初診日＝初めて[[医師又は歯科医師]]の診療を受けた日（業務上外を問わない）'},
+   '障害認定日要件：障害認定日に障害等級[[1]]級又は[[2]]級に該当',
+   {s:'障害認定日＝初診日から[[1年6か月]]を経過した日（その間に[[治った]]ときはその日）'},
+   '保険料納付要件：初診日の[[前日]]に、初診日の属する月の[[前々月]]までの被保険者期間のうち、納付済＋免除が[[3分の2]]以上',
+   {s:'特例：初診日が[[令和18年4月1日]]前なら、前々月までの[[1年間]]に滞納がなければよい（初診日に[[65]]歳以上は不可）'}
+  ]},
+  {h:'2 事後重症・基準障害',p:'p.151〜154 法30条の2・30条の3',w:'事後重症と基準障害それぞれの要件・請求の期限・支給の始期と、2つの違いを書く。',n:7,items:[
+   '事後重症：障害認定日に該当しなかった者が、[[65]]歳に達する日の前日までに該当',
+   {s:'65歳に達する日の前日までに[[請求]]する。請求によって受給権が発生し、請求の[[翌月]]から支給'},
+   '基準障害：他の障害と基準障害を併合して、65歳に達する日の前日までに[[初めて]]1級又は2級に該当',
+   {s:'請求は65歳に達した日[[以後でもできる]]。請求の[[翌月]]から支給'},
+   '事後重症は[[同一]]の傷病の悪化、基準障害は[[異なる]]傷病の発生への措置',
+   '繰上げ支給の老齢基礎年金を受ける者には、事後重症・基準障害は[[支給されない]]'
+  ]},
+  {h:'3 20歳前の傷病による障害基礎年金',p:'p.155〜156・166 法30条の4・36条の2〜36条の4',w:'受給権が発生する日と、このタイプだけにある支給停止（所得による停止を含む）を書く。',n:7,items:[
+   '初診日に[[20]]歳未満（被保険者でない）の者',
+   {s:'障害認定日以後に20歳になる→[[20歳に達した日]]に、障害認定日が20歳後→[[障害認定日]]に1・2級なら支給'},
+   '初診日に20歳未満でも被保険者なら、[[原則]]の障害基礎年金',
+   '追加の支給停止：[[労災保険法]]の年金たる給付など、刑事施設に拘禁、少年院に収容、[[日本国内に住所を有しない]]、前年の[[所得]]が一定額超',
+   {s:'所得による停止は、その年の[[10]]月から翌年の[[9]]月まで、[[全部]]又は[[2分の1]]'},
+   {s:'扶養親族等がないとき：[[385万8,000]]円超で2分の1、[[491万8,000]]円超で全部'}
+  ]},
+  {h:'4 年金額・子の加算',p:'p.160〜162 法33条・33条の2',w:'1級と2級の額の式と令和8年度の額、子の加算の対象と額、生計維持の基準を書く。',n:7,items:[
+   '1級＝780,900円×改定率×[[100分の125]]、2級＝780,900円×改定率（被保険者期間の長短に[[かかわらず定額]]）',
+   {s:'令和8年度（S31.4.2以後生まれ）：1級[[1,059,125]]円・2級[[847,300]]円'},
+   '子の加算の対象：[[18]]歳に達する日以後の最初の3月31日までの子、[[20]]歳未満で1・2級の障害の子',
+   {s:'2人目まで[[224,700]]円×改定率（R8 [[243,800]]円）、3人目以降[[74,900]]円×改定率（R8 [[81,300]]円）'},
+   '生計維持：年収[[850万]]円以上の収入を得られると認められない',
+   '受給権を得た[[後]]に子を持っても加算される（増額改定）'
+  ]},
+  {h:'5 併合・額の改定',p:'p.158〜164 法31条・34条',w:'併合認定の結果、額の改定の3つの経路、改定請求ができる時期を書く。',n:5,items:[
+   '併合認定：前後の障害を[[併合]]した程度で支給し、従前の受給権は[[消滅]]',
+   '額の改定：[[厚生労働大臣]]の診査による改定／受給権者の[[改定請求]]／その他障害による改定',
+   {s:'改定請求は、受給権を得た日又は診査を受けた日から[[1年]]を経過した日後（増進が明らかな場合を除く）'},
+   {s:'その他障害：[[65]]歳に達する日の前日までに、併合して従前より上の等級に該当'}
+  ]},
+  {h:'6 支給停止・失権',p:'p.165〜167 法36条・35条',w:'支給停止の2つの事由と、失権の4つの事由を書く。',n:7,items:[
+   '労働基準法の[[障害補償]]を受けられるとき→[[6]]年間停止',
+   '障害等級に該当しなくなったとき→該当しない[[間]]停止（すぐには失権しない）',
+   '失権：[[併合認定]]が行われたとき・[[死亡]]したとき',
+   '失権：厚年の障害等級[[3]]級にも該当しない者が[[65]]歳に達したとき（不該当から3年を経過していなければ除く）',
+   '失権：厚年の3級にも該当しないまま[[3]]年を経過したとき（その時に[[65]]歳未満なら除く）'
+  ]}
+ ]},
+};
+const BOOKS=[
+ {k:'1',n:'①労基',items:[]},
+ {k:'2',n:'②安衛',items:[]},
+ {k:'3',n:'③労災',items:[['r_ryoyo','療養（補償）等給付'],['r_kyugyo','休業（補償）等給付'],['r_shobyo','傷病（補償）等年金'],['r_shogai','障害（補償）等給付'],['r_kaigo','介護（補償）等給付'],['r_izoku','遺族（補償）等給付'],['r_sosai','葬祭料等'],['r_niji','二次健康診断等給付']]},
+ {k:'4',n:'④雇用',items:[['k_kihon','基本手当'],['k_ginou','技能習得手当・寄宿手当・傷病手当'],['k_konen','高年齢求職者給付金'],['k_tokurei','特例一時金'],['k_hiyatoi','日雇労働求職者給付金'],['k_shusoku','就業促進手当'],['k_kyoiku','教育訓練給付金'],['k_konenkei','高年齢雇用継続給付'],['k_kaigo','介護休業給付金'],['k_ikuji','育児休業給付金'],['k_shussei','出生時育児休業給付金'],['k_shien','出生後休業支援給付金'],['k_jitan','育児時短就業給付金']]},
+ {k:'5',n:'⑤徴収',items:[]},
+ {k:'6',n:'⑥健保',items:[['h_ryoyo','療養の給付・一部負担金'],['h_nyuin','入院時食事療養費・生活療養費'],['h_heiyo','保険外併用療養費'],['h_ryoyohi','療養費'],['h_houmon','訪問看護療養費'],['h_isou','移送費'],['h_shobyo','傷病手当金'],['h_maiso','埋葬料（費）'],['h_ichiji','出産育児一時金'],['h_teate','出産手当金'],['h_kazoku','家族給付'],['h_kogaku','高額療養費'],['h_gassan','高額介護合算療養費'],['h_soshitsu','資格喪失後の保険給付']]},
+ {k:'7',n:'⑦国年',items:[['rourei','老齢基礎年金'],['furikae','振替加算'],['fuka','付加年金'],['shogai','障害基礎年金'],['izoku','遺族基礎年金'],['kafu','寡婦年金'],['shibou','死亡一時金'],['dattai7','脱退一時金']]},
+ {k:'8',n:'⑧厚年',items:[['tokubetsu','特別支給の老齢厚生年金'],['roukou','老齢厚生年金'],['kakyu','加給年金額'],['zaishoku','在職老齢年金'],['shogaikou','障害厚生年金'],['teate8','障害手当金'],['izokukou','遺族厚生年金'],['kafukasan','中高齢寡婦加算・経過的寡婦加算'],['dattai8','脱退一時金'],['bunkatsu','離婚時の年金分割']]}
+];
+const bookOf=k=>BOOKS.find(b=>b.items.some(i=>i[0]===k));
+const S={b:'7',t:'rourei',m:'fill'};{const qt=new URLSearchParams(location.search).get('t');if(qt&&SHEETS[qt]){S.t=qt;S.b=bookOf(qt).k}}
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>`<span class="b" role="button" tabindex="0" aria-label="答えを表示" style="min-width:${Math.max(2.2,a.length*1.05+.8)}em">${a}</span>`);
+function render(){
+  const bk=BOOKS.find(b=>b.k===S.b);
+  $('books').innerHTML=BOOKS.map(b=>{const n=b.items.filter(i=>SHEETS[i[0]]).length;return `<button type="button" role="tab" data-b="${b.k}" aria-selected="${b.k===S.b}">${b.n}<small> ${n}/${b.items.length}</small></button>`}).join('');
+  $('tabs').innerHTML=bk.items.length?bk.items.map(([k,n])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${k===S.t}" ${SHEETS[k]?'':'disabled title="準備中"'}>${n}${SHEETS[k]?'':'（準備中）'}</button>`).join(''):'<span class="hint">この冊は、給付の後に作ります（準備中）</span>';
+  const sh=SHEETS[S.t]&&bookOf(S.t)===bk?SHEETS[S.t]:null;
+  document.querySelectorAll('#modes [data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.m));
+  const label={fill:'穴埋め',blank:'白紙',ans:'答え'}[S.m];
+  if(!sh){$('sheet').className='sheet';$('sheet').innerHTML='<p class="hint">この冊のシートは、まだありません。</p>';return}
+  const body=sh.secs.map(sec=>{
+    const head=`<h3><span>${sec.h}</span><small>${sec.p}</small></h3>`;
+    if(S.m==='blank') return `<div class="sec">${head}<p class="prompt">${sec.w}</p><div class="lines" style="height:${sec.n*22+4}px"></div></div>`;
+    return `<div class="sec">${head}<ul>${sec.items.map(it=>typeof it==='string'?`<li>${blank(it)}</li>`:`<li class="sub">${blank(it.s)}</li>`).join('')}</ul></div>`;
+  }).join('');
+  $('sheet').className='sheet mode-'+S.m;
+  $('sheet').innerHTML=`<div class="sh"><h2>${sh.title}<span style="font-size:13px;font-weight:500"> ― ${label}</span></h2><div class="meta">${sh.law}<br><span class="name">日付　　　／　　　正答　　　／　　　</span></div></div><div class="cols">${body}</div><footer class="src">出典：⑦基礎講座 国民年金法（2027年度版）の各ページ。額は、教材に載る令和8年度の改定率（1.085／1.082）で計算した値です。令和9年度の改定率が出たら確かめ直します。</footer>`;
+}
+$('books').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;S.b=b.dataset.b;const bk=BOOKS.find(x=>x.k===S.b);const f=bk.items.find(i=>SHEETS[i[0]]);S.t=f?f[0]:'';render()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&!b.disabled){S.t=b.dataset.t;render()}});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){S.m=b.dataset.m;render()}});
+$('print').addEventListener('click',()=>print());
+const flip=b=>{if(S.m!=='fill')return;const on=b.classList.toggle('show');b.setAttribute('aria-label',on?'答え：'+b.textContent:'答えを表示')};
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('.b');if(b)flip(b)});
+$('sheet').addEventListener('keydown',e=>{const b=e.target.closest('.b');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip(b)}});
+$('hideall').addEventListener('click',()=>document.querySelectorAll('.b.show').forEach(flip));
+/* ---- 学習時間 ---- */
+const T={start:null,tick:null,rows:new Map(),db:null,save:()=>{}};
+const dayOf=ms=>new Date(ms-3*3600e3).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
+const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const LS={get(){try{return JSON.parse(localStorage.getItem('sheetTimer')||'null')}catch(e){return null}},set(v){try{v?localStorage.setItem('sheetTimer',JSON.stringify(v)):localStorage.removeItem('sheetTimer')}catch(e){}}};
+function showTotals(){
+  const today=dayOf(Date.now());let all=0;const by={};
+  T.rows.forEach(r=>{if(r.day===today){all+=r.sec;by[r.sheet]=(by[r.sheet]||0)+r.sec}});
+  const run=T.start?(Date.now()-T.start.at)/1000:0;
+  const mins=s=>Math.floor(s/60)+'分';
+  const parts=Object.entries(by).map(([k,v])=>(SHEETS[k]?SHEETS[k].title:k)+' '+mins(v));
+  $('tot').innerHTML='今日の合計 <b>'+mins(all+run)+'</b>'+(parts.length?'（'+parts.map(esc).join('・')+'）':'')+(T.db===false?'　※記録を保存できません':'');
+}
+function paint(){
+  const run=!!T.start;
+  $('clock').textContent=fmt(run?(Date.now()-T.start.at)/1000:0);
+  $('clock').classList.toggle('run',run);
+  $('start').disabled=run;$('stop').disabled=!run;
+  showTotals();
+}
+$('start').addEventListener('click',()=>{T.start={at:Date.now(),sheet:S.t,mode:S.m};LS.set(T.start);T.tick=setInterval(paint,1000);paint()});
+$('stop').addEventListener('click',async()=>{
+  const st=T.start;if(!st)return;const end=Date.now();
+  clearInterval(T.tick);T.start=null;LS.set(null);
+  const sec=Math.round((end-st.at)/1000);
+  if(sec>=10){
+    const id=String(st.at);
+    const row={day:dayOf(st.at),sheet:st.sheet,mode:st.mode,start:new Date(st.at).toISOString(),end:new Date(end).toISOString(),sec};
+    T.rows.set(id,row);
+    T.save();
+  }
+  paint();
+});
+{const saved=LS.get();if(saved&&saved.at){T.start=saved;T.tick=setInterval(paint,1000)}}
+paint();
+{const KEY='sheetSessions';
+ T.save=()=>{try{const a=[...T.rows].sort((x,y)=>+x[0]-+y[0]).slice(-500);localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(a)))}catch(e){T.db=false}};
+ try{Object.entries(JSON.parse(localStorage.getItem(KEY)||'{}')).forEach(([k,v])=>T.rows.set(k,v));T.db=true}catch(e){T.db=false}
+ paint();}
+const q=new URLSearchParams(location.search).get('m');if(q&&/^(fill|blank|ans)$/.test(q))S.m=q;
+render();
+}
+</script>
+</body>
+</html>
