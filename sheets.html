@@ -43,9 +43,9 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .tabs button small.mk{font-weight:400;opacity:.85;font-size:11px;margin-left:5px}
 .mk2{white-space:nowrap;margin:0 3px}
 .mk2 button{appearance:none;font:700 15px/1 "Noto Sans JP",sans-serif;width:38px;height:32px;margin:2px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;vertical-align:middle}
-.mk2 button.on{color:#fff;width:28px;height:26px;font-size:13px}
-.mk2 button.on[data-v="1"]{background:#1b7f4b;border-color:#1b7f4b}
-.mk2 button.on[data-v="0"]{background:#c62828;border-color:#c62828}
+.ok{color:light-dark(#1b7f4b,#5fd39a)}.ng{color:light-dark(#d32020,#ff7b7b)}
+.marks b.ok{color:light-dark(#1b7f4b,#5fd39a)}.marks b.ng{color:light-dark(#d32020,#ff7b7b)}
+.tabs button[aria-selected=true] .ok{color:#8ff0bd}.tabs button[aria-selected=true] .ng{color:#ffb0b0}
 .mode-fill .b.r1{border-bottom:2.5px solid #2e9e63}
 .mode-fill .b.r0{border-bottom:2.5px solid #e04848}
 .mode-fill .b.given{color:inherit;border-bottom:0;min-width:0!important;padding:0;cursor:auto}
@@ -68,7 +68,9 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .mode-ans .b{color:var(--ans);font-weight:700}
 .mode-fill .b{cursor:pointer;border-radius:3px 3px 0 0}
 .mode-fill .b:hover{background:light-dark(#fde7ef,#3a1526)}
-.mode-fill .b.show{color:var(--ans);font-weight:700}
+.mode-fill .b.show{color:var(--ink);font-weight:700}
+.mode-fill .b.show.v1{color:light-dark(#1b7f4b,#5fd39a)}
+.mode-fill .b.show.v0{color:light-dark(#d32020,#ff7b7b)}
 .b:focus-visible{outline:2px solid #4c8dff;outline-offset:1px}
 .prompt{font-size:12.5px;margin:2px 0}
 .lines{background-image:repeating-linear-gradient(to bottom,transparent 0 21px,var(--line) 21px 22px);border-left:2px solid var(--line)}
@@ -113,7 +115,7 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
     <button type="button" id="stop" disabled>ストップ</button>
     <span class="tot" id="tot" aria-live="polite">今日の合計 <b>0分</b></span>
   </div>
-  <p class="hint">穴埋めでは、空欄を押すと答えが出ます（もう一度押すと隠れます）。横に出る○か×を押すと記録します（押した印をもう一度押すと取り消し）。空欄の下線は前回の結果で、緑が○、赤が×です。スタートからストップまでの時間を記録します（1日の区切りは3:00。時間の記録はこの端末の中だけに保存します）。穴埋め・白紙のどちらかを印刷して手で書き、答えを印刷して照らし合わせます。印刷は A4 縦1枚に収まるようにしています。</p>
+  <p class="hint">穴埋めでは、空欄を押すと答えが出ます（もう一度押すと隠れます）。横に出る○か×を押すと記録し、答えの文字が緑（正答）か赤（誤答）になります。押し間違えたら、答えを隠して開き直すと選び直せます。空欄の下線の色は前回の結果です。スタートからストップまでの時間を記録します（1日の区切りは3:00。時間の記録はこの端末の中だけに保存します）。穴埋め・白紙のどちらかを印刷して手で書き、答えを印刷して照らし合わせます。印刷は A4 縦1枚に収まるようにしています。</p>
 </div>
 <main class="sheet" id="sheet" role="tabpanel"></main>
 
@@ -1928,9 +1930,9 @@ const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
   if(given)return `<span class="b given">${a}</span>`;
   return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}" style="min-width:${Math.max(2.2,a.length*1.05+.8)}em">${a}</span>`});
 function paintMarks(){
-  document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.textContent=c.ok+c.ng?`○${c.ok} ×${c.ng}／${c.n}`:''});
+  document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.innerHTML=c.ok+c.ng?`<span class="ok" title="正答">${c.ok}</span>・<span class="ng" title="誤答">${c.ng}</span>／${c.n}`:''});
   const c=KEYS[S.t]?tally(S.t):null;
-  $('mksum').innerHTML=c?`このシート <b>正答 ${c.ok}/${c.n}</b>（×${c.ng}・まだ${c.n-c.ok-c.ng}）`:'';
+  $('mksum').innerHTML=c?`このシート：<b class="ok">正答 ${c.ok}</b>・<b class="ng">誤答 ${c.ng}</b>・まだ ${c.n-c.ok-c.ng}（全${c.n}）`:'';
   $('onlyng').setAttribute('aria-pressed',M.only);
   $('onlyng').disabled=$('restok').disabled=S.m!=='fill';
 }
@@ -1957,25 +1959,26 @@ $('books').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&!b.disabled){S.t=b.dataset.t;render()}});
 $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){S.m=b.dataset.m;render()}});
 $('print').addEventListener('click',()=>print());
-/* 答えを開くと、その回の○×を付けられる。開いた時点の結果（base）に1つ足すので、同じ回の押し直しは数えない */
-const drawMk=b=>{const x=b.nextElementSibling;if(x&&x.classList.contains('mk2'))x.remove();if(!b.classList.contains('show'))return;
-  const v=b.dataset.v,mk=(n,l,on)=>`<button type="button" data-v="${n}" class="${on?'on':''}" aria-pressed="${!!on}" aria-label="${on?l+'を取り消す':l+'を付ける'}">${n==='1'?'○':'×'}</button>`;
-  b.insertAdjacentHTML('afterend','<span class="mk2">'+(v?mk(v,v==='1'?'○':'×',true):mk('1','○')+mk('0','×'))+'</span>')};
+/* 答えを開くと○×のボタンが出る。押すとボタンは消え、結果は答えの文字の色で示す（緑＝正答・赤＝誤答）。
+   隠して開き直すと、もう一度選べる。そのときは同じ回の選び直しとして置き換える。
+   「空欄をすべて隠す」やシートの切り替えの後は、次の回として結果を1つ足す。 */
+const drawMk=(b,ask)=>{const x=b.nextElementSibling;if(x&&x.classList.contains('mk2'))x.remove();
+  if(ask)b.insertAdjacentHTML('afterend','<span class="mk2"><button type="button" data-v="1" aria-label="正答にする">○</button><button type="button" data-v="0" aria-label="誤答にする">×</button></span>')};
 const flip=b=>{if(S.m!=='fill'||!b.dataset.k)return;const on=b.classList.toggle('show');b.setAttribute('aria-label',on?'答え：'+b.textContent:'答えを表示');
-  if(on)b.dataset.base=mkHist(S.t,b.dataset.k);delete b.dataset.v;drawMk(b)};
+  if(on&&b.dataset.base===undefined)b.dataset.base=mkHist(S.t,b.dataset.k);drawMk(b,on)};
 const mark=(b,v)=>{const t=S.t,k=b.dataset.k,l=(M.d[t]||{})[k];
-  if(b.dataset.v===v)delete b.dataset.v;else b.dataset.v=v;
-  const h=((b.dataset.base||'')+(b.dataset.v||'')).slice(-HMAX);
-  (M.d[t]||(M.d[t]={}))[k]=[h,Math.max(Date.now(),(l?l[1]:0)+1)];
-  b.classList.remove('r0','r1');if(h)b.classList.add('r'+h.slice(-1));
-  drawMk(b)};
+  b.dataset.v=v;
+  (M.d[t]||(M.d[t]={}))[k]=[(b.dataset.base+v).slice(-HMAX),Math.max(Date.now(),(l?l[1]:0)+1)];
+  b.classList.remove('r0','r1','v0','v1');b.classList.add('r'+v,'v'+v);
+  b.setAttribute('aria-label','答え：'+b.textContent+(v==='1'?'（正答）':'（誤答）'));
+  drawMk(b,false)};
 const marked=()=>{mkSave();paintMarks();M.push()};
 $('sheet').addEventListener('click',e=>{
   const m=e.target.closest('.mk2 button');
   if(m){const b=m.parentNode.previousElementSibling;mark(b,m.dataset.v);marked();return}
   const b=e.target.closest('.b');if(b)flip(b)});
 $('sheet').addEventListener('keydown',e=>{const b=e.target.closest('.b');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip(b)}});
-$('hideall').addEventListener('click',()=>document.querySelectorAll('.b.show').forEach(flip));
+$('hideall').addEventListener('click',()=>{document.querySelectorAll('.b.show').forEach(flip);document.querySelectorAll('.b[data-k]').forEach(b=>{delete b.dataset.v;delete b.dataset.base;b.classList.remove('v0','v1')})});
 $('onlyng').addEventListener('click',()=>{M.only=!M.only;render()});
 $('restok').addEventListener('click',()=>{const a=[...document.querySelectorAll('.b.show')].filter(b=>!b.dataset.v);if(!a.length)return;a.forEach(b=>mark(b,'1'));marked()});
 mkLoad();
