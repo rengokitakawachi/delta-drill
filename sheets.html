@@ -36,6 +36,20 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .timer #stop{background:var(--acc);border-color:var(--acc)}
 .timer .tot{font-size:13px;color:var(--mute)}
 .timer .tot b{color:var(--ink)}
+/* 空欄ごとの○× */
+.marks{margin:6px 0;font-size:13px;color:var(--mute);display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+.marks b{color:var(--ink)}
+.marks button{appearance:none;font:600 13px "Noto Sans JP",sans-serif;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.tabs button small.mk{font-weight:400;opacity:.85;font-size:11px;margin-left:5px}
+.mk2{white-space:nowrap;margin:0 3px}
+.mk2 button{appearance:none;font:700 15px/1 "Noto Sans JP",sans-serif;width:38px;height:32px;margin:2px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;vertical-align:middle}
+.mk2 button.on{color:#fff;width:28px;height:26px;font-size:13px}
+.mk2 button.on[data-v="1"]{background:#1b7f4b;border-color:#1b7f4b}
+.mk2 button.on[data-v="0"]{background:#c62828;border-color:#c62828}
+.mode-fill .b.r1{border-bottom:2.5px solid #2e9e63}
+.mode-fill .b.r0{border-bottom:2.5px solid #e04848}
+.mode-fill .b.given{color:inherit;border-bottom:0;min-width:0!important;padding:0;cursor:auto}
+.mode-fill .b.given:hover{background:none}
 /* 紙 */
 .sheet{background:var(--paper);max-width:900px;margin:10px auto 40px;padding:22px 26px;border:1px solid var(--line);border-radius:6px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:3px solid var(--band);padding-bottom:4px;margin-bottom:8px}
@@ -63,7 +77,8 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
 @media print{
   :root{color-scheme:light}
   body{background:#fff;color:#000;font-size:11px}
-  .bar{display:none}
+  .bar,.mk2{display:none}
+  .mode-fill .b.r1,.mode-fill .b.r0{border-bottom:1.2px solid #000}
   .sheet{max-width:none;margin:0;padding:0;border:0;border-radius:0}
   .sec h3{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .mode-ans .b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -87,15 +102,18 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
     <button type="button" data-m="blank">白紙</button>
     <button type="button" data-m="ans">答え</button>
     <button type="button" id="hideall">空欄をすべて隠す</button>
+    <button type="button" id="onlyng" aria-pressed="false">×だけ解く</button>
+    <button type="button" id="restok">開いた残りを○</button>
     <button type="button" class="pbtn" id="print">この表示を印刷</button>
   </div>
+  <div class="marks"><span id="mksum" aria-live="polite"></span><span id="mksync"></span><button type="button" id="mkcode" hidden>同期コードを入れる</button></div>
   <div class="timer" aria-label="学習時間">
     <span class="clock" id="clock">0:00</span>
     <button type="button" id="start">スタート</button>
     <button type="button" id="stop" disabled>ストップ</button>
     <span class="tot" id="tot" aria-live="polite">今日の合計 <b>0分</b></span>
   </div>
-  <p class="hint">穴埋めでは、空欄を押すと答えが出ます（もう一度押すと隠れます）。スタートからストップまでの時間を記録します（1日の区切りは3:00。記録はこの端末の中だけに保存します）。穴埋め・白紙のどちらかを印刷して手で書き、答えを印刷して照らし合わせます。印刷は A4 縦1枚に収まるようにしています。</p>
+  <p class="hint">穴埋めでは、空欄を押すと答えが出ます（もう一度押すと隠れます）。横に出る○か×を押すと記録します（押した印をもう一度押すと取り消し）。空欄の下線は前回の結果で、緑が○、赤が×です。スタートからストップまでの時間を記録します（1日の区切りは3:00。時間の記録はこの端末の中だけに保存します）。穴埋め・白紙のどちらかを印刷して手で書き、答えを印刷して照らし合わせます。印刷は A4 縦1枚に収まるようにしています。</p>
 </div>
 <main class="sheet" id="sheet" role="tabpanel"></main>
 
@@ -1890,7 +1908,32 @@ const bookOf=k=>BOOKS.find(b=>b.items.some(i=>i[0]===k));
 const S={b:'7',t:'rourei',m:'fill'};{const qt=new URLSearchParams(location.search).get('t');if(qt&&SHEETS[qt]){S.t=qt;S.b=bookOf(qt).k}}
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>`<span class="b" role="button" tabindex="0" aria-label="答えを表示" style="min-width:${Math.max(2.2,a.length*1.05+.8)}em">${a}</span>`);
+/* ---- 空欄ごとの○×（2026-12-26 木下氏）----
+   記録：シート → 空欄の名前 → [これまでの結果（'1'=○・'0'=×。古い順に最大5回）, 最後に押した時刻]。
+   空欄の名前は「答えの語#シートの中で何回目か」。文を直しても、答えの語が変わらない空欄の記録は残る。
+   取り消しても消さずに時刻を残す（消すと、ほかの端末の古い記録が戻ってくる）。 */
+const MKEY='sheetMarks',HMAX=5;
+const M={d:{},only:false,push:()=>{}};
+const mkMerge=src=>{let ch=false;for(const t in src||{}){const a=src[t];if(!a||typeof a!=='object')continue;for(const k in a){const r=a[k];if(!Array.isArray(r)||typeof r[0]!=='string')continue;const l=(M.d[t]||(M.d[t]={}))[k];if(!l||(r[1]||0)>l[1]){M.d[t][k]=[r[0],r[1]||0];ch=true}}}return ch};
+const mkLoad=()=>{try{return mkMerge(JSON.parse(localStorage.getItem(MKEY)||'{}'))}catch(e){return false}};
+const mkSave=()=>{mkLoad();try{localStorage.setItem(MKEY,JSON.stringify(M.d))}catch(e){}};   // 別のタブの記録と合わせてから書く
+const mkHist=(t,k)=>((M.d[t]||{})[k]||[''])[0];
+const mkLast=(t,k)=>mkHist(t,k).slice(-1);
+const namer=()=>{const c={};return a=>{c[a]=(c[a]||0)+1;return a+'#'+c[a]}};
+const KEYS={};for(const t in SHEETS){const nm=namer();KEYS[t]=SHEETS[t].secs.flatMap(x=>x.items.flatMap(i=>[...(typeof i==='string'?i:i.s).matchAll(/\[\[(.+?)\]\]/g)].map(m=>nm(m[1]))))}
+const tally=t=>{let ok=0,ng=0;KEYS[t].forEach(k=>{const v=mkLast(t,k);if(v==='1')ok++;else if(v==='0')ng++});return {ok,ng,n:KEYS[t].length}};
+let nameOf=namer();
+const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
+  const k=nameOf(a),v=S.m==='fill'?mkLast(S.t,k):'',given=S.m==='fill'&&M.only&&v!=='0';
+  if(given)return `<span class="b given">${a}</span>`;
+  return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}" style="min-width:${Math.max(2.2,a.length*1.05+.8)}em">${a}</span>`});
+function paintMarks(){
+  document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.textContent=c.ok+c.ng?`○${c.ok} ×${c.ng}／${c.n}`:''});
+  const c=KEYS[S.t]?tally(S.t):null;
+  $('mksum').innerHTML=c?`このシート <b>正答 ${c.ok}/${c.n}</b>（×${c.ng}・まだ${c.n-c.ok-c.ng}）`:'';
+  $('onlyng').setAttribute('aria-pressed',M.only);
+  $('onlyng').disabled=$('restok').disabled=S.m!=='fill';
+}
 function render(){
   const bk=BOOKS.find(b=>b.k===S.b);
   $('books').innerHTML=BOOKS.map(b=>{const n=b.items.filter(i=>SHEETS[i[0]]).length;return `<button type="button" role="tab" data-b="${b.k}" aria-selected="${b.k===S.b}">${b.n}<small> ${n}/${b.items.length}</small></button>`}).join('');
@@ -1898,7 +1941,8 @@ function render(){
   const sh=SHEETS[S.t]&&bookOf(S.t)===bk?SHEETS[S.t]:null;
   document.querySelectorAll('#modes [data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.m));
   const label={fill:'穴埋め',blank:'白紙',ans:'答え'}[S.m];
-  if(!sh){$('sheet').className='sheet';$('sheet').innerHTML='<p class="hint">この冊のシートは、まだありません。</p>';return}
+  if(!sh){$('sheet').className='sheet';$('sheet').innerHTML='<p class="hint">この冊のシートは、まだありません。</p>';paintMarks();return}
+  nameOf=namer();
   const body=sh.secs.map(sec=>{
     const head=`<h3><span>${sec.h}</span><small>${sec.p}</small></h3>`;
     if(S.m==='blank') return `<div class="sec">${head}<p class="prompt">${sec.w}</p><div class="lines" style="height:${sec.n*22+4}px"></div></div>`;
@@ -1906,15 +1950,35 @@ function render(){
   }).join('');
   $('sheet').className='sheet mode-'+S.m;
   $('sheet').innerHTML=`<div class="sh"><h2>${sh.title}<span style="font-size:13px;font-weight:500"> ― ${label}</span></h2><div class="meta">${sh.law}<br><span class="name">日付　　　／　　　正答　　　／　　　</span></div></div><div class="cols">${body}</div><footer class="src">${SRC[bk.k]||''}</footer>`;
+  if(S.m==='fill'&&M.only&&!document.querySelector('.b[data-k]'))$('sheet').insertAdjacentHTML('afterbegin','<p class="hint">このシートに、前回×の空欄はありません。</p>');
+  paintMarks();
 }
 $('books').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;S.b=b.dataset.b;const bk=BOOKS.find(x=>x.k===S.b);const f=bk.items.find(i=>SHEETS[i[0]]);S.t=f?f[0]:'';render()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&!b.disabled){S.t=b.dataset.t;render()}});
 $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){S.m=b.dataset.m;render()}});
 $('print').addEventListener('click',()=>print());
-const flip=b=>{if(S.m!=='fill')return;const on=b.classList.toggle('show');b.setAttribute('aria-label',on?'答え：'+b.textContent:'答えを表示')};
-$('sheet').addEventListener('click',e=>{const b=e.target.closest('.b');if(b)flip(b)});
+/* 答えを開くと、その回の○×を付けられる。開いた時点の結果（base）に1つ足すので、同じ回の押し直しは数えない */
+const drawMk=b=>{const x=b.nextElementSibling;if(x&&x.classList.contains('mk2'))x.remove();if(!b.classList.contains('show'))return;
+  const v=b.dataset.v,mk=(n,l,on)=>`<button type="button" data-v="${n}" class="${on?'on':''}" aria-pressed="${!!on}" aria-label="${on?l+'を取り消す':l+'を付ける'}">${n==='1'?'○':'×'}</button>`;
+  b.insertAdjacentHTML('afterend','<span class="mk2">'+(v?mk(v,v==='1'?'○':'×',true):mk('1','○')+mk('0','×'))+'</span>')};
+const flip=b=>{if(S.m!=='fill'||!b.dataset.k)return;const on=b.classList.toggle('show');b.setAttribute('aria-label',on?'答え：'+b.textContent:'答えを表示');
+  if(on)b.dataset.base=mkHist(S.t,b.dataset.k);delete b.dataset.v;drawMk(b)};
+const mark=(b,v)=>{const t=S.t,k=b.dataset.k,l=(M.d[t]||{})[k];
+  if(b.dataset.v===v)delete b.dataset.v;else b.dataset.v=v;
+  const h=((b.dataset.base||'')+(b.dataset.v||'')).slice(-HMAX);
+  (M.d[t]||(M.d[t]={}))[k]=[h,Math.max(Date.now(),(l?l[1]:0)+1)];
+  b.classList.remove('r0','r1');if(h)b.classList.add('r'+h.slice(-1));
+  drawMk(b)};
+const marked=()=>{mkSave();paintMarks();M.push()};
+$('sheet').addEventListener('click',e=>{
+  const m=e.target.closest('.mk2 button');
+  if(m){const b=m.parentNode.previousElementSibling;mark(b,m.dataset.v);marked();return}
+  const b=e.target.closest('.b');if(b)flip(b)});
 $('sheet').addEventListener('keydown',e=>{const b=e.target.closest('.b');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip(b)}});
 $('hideall').addEventListener('click',()=>document.querySelectorAll('.b.show').forEach(flip));
+$('onlyng').addEventListener('click',()=>{M.only=!M.only;render()});
+$('restok').addEventListener('click',()=>{const a=[...document.querySelectorAll('.b.show')].filter(b=>!b.dataset.v);if(!a.length)return;a.forEach(b=>mark(b,'1'));marked()});
+mkLoad();
 /* ---- 学習時間 ---- */
 const T={start:null,tick:null,rows:new Map(),db:null,save:()=>{}};
 const dayOf=ms=>new Date(ms-3*3600e3).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
@@ -1956,6 +2020,56 @@ paint();
  paint();}
 const q=new URLSearchParams(location.search).get('m');if(q&&/^(fill|blank|ans)$/.test(q))S.m=q;
 render();
+/* ---- ○×の同期 ----
+   アプリ（shaichi-ch1-2.html）と同じ同期コード・同じ文書の、専用のフィールド delta_sheet だけを読み書きする。
+   1シートを1つの文字列にして入れる（空欄ごとに分けると、1文書あたりの索引の数の上限に近づくため）。
+   クラウドを一度読むまでは書かない。空欄ごとに新しい方を採り、手元のほうが新しいシートだけを送る。 */
+const FBCFG={apiKey:"AIzaSyAdU1F-JtSC4j-wvqbaUJGTIosW6mOkEck",authDomain:"sharoushi-quiz-73790.firebaseapp.com",projectId:"sharoushi-quiz-73790",storageBucket:"sharoushi-quiz-73790.firebasestorage.app",messagingSenderId:"859893882829",appId:"1:859893882829:web:b2d05225c3c7acf6612e84"};
+const Y={doc:null,seen:false,remote:{},timer:0,unsub:null};
+const st=t=>{$('mksync').textContent=t};
+const code=()=>{try{return localStorage.getItem('sync_code')||''}catch(e){return ''}};
+const newer=t=>{const r=Y.remote[t]||{},l=M.d[t];return Object.keys(l).some(k=>!r[k]||l[k][1]>(r[k][1]||0))};
+function send(){
+  clearTimeout(Y.timer);Y.timer=0;
+  if(!Y.doc||!Y.seen)return;
+  const out={};for(const t in M.d)if(newer(t)){out[t]=JSON.stringify(M.d[t]);Y.remote[t]=JSON.parse(out[t])}
+  if(!Object.keys(out).length)return;
+  Y.doc.set({delta_sheet:out},{merge:true}).catch(()=>{Y.remote={};st('○×を送れませんでした（この端末には残っています）')});
+}
+M.push=()=>{clearTimeout(Y.timer);Y.timer=setTimeout(send,1500)};
+const flush=()=>{if(Y.timer)send()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+window.addEventListener('pagehide',flush);
+function connect(){
+  if(Y.unsub){Y.unsub();Y.unsub=null}
+  Y.doc=null;Y.seen=false;Y.remote={};
+  const c=code();$('mkcode').hidden=!!c;
+  if(!c){st('○×はこの端末だけに保存（同期コードなし）');return}
+  if(!Y.ready)return;
+  st('同期に接続中…');
+  Y.doc=firebase.firestore().collection('sync').doc(c);
+  Y.unsub=Y.doc.onSnapshot(snap=>{
+    const f=(snap.exists&&snap.data().delta_sheet)||{};Y.remote={};
+    for(const t in f){try{Y.remote[t]=JSON.parse(f[t])||{}}catch(e){}}
+    const ch=mkMerge(Y.remote);Y.seen=true;
+    if(ch){mkSave();
+      document.querySelectorAll('.b[data-k]:not(.show)').forEach(b=>{const v=mkLast(S.t,b.dataset.k);b.classList.remove('r0','r1');if(v)b.classList.add('r'+v)});
+      paintMarks()}
+    st('○×は端末をまたいで同期中');
+    if(Object.keys(M.d).some(newer))M.push();
+  },()=>st('同期につながりません（○×はこの端末に残っています）'));
+}
+$('mkcode').addEventListener('click',()=>{const c=(prompt('アプリと同じ同期コードを入れてください')||'').trim();if(!c)return;try{localStorage.setItem('sync_code',c)}catch(e){}connect();if(!Y.ready)load()});
+async function load(){
+  if(!code()||Y.loading)return;Y.loading=true;st('同期に接続中…');
+  try{
+    for(const n of ['app','auth','firestore'])await new Promise((ok,ng)=>{const x=document.createElement('script');x.src='https://www.gstatic.com/firebasejs/10.12.5/firebase-'+n+'-compat.js';x.onload=ok;x.onerror=ng;document.head.append(x)});
+    firebase.initializeApp(FBCFG);
+    await firebase.auth().signInAnonymously();
+    Y.ready=true;connect();
+  }catch(e){Y.loading=false;st('同期につながりません（○×はこの端末に残っています）')}
+}
+connect();load();
 }
 </script>
 </body>
