@@ -521,7 +521,7 @@ let Q=[], CHS=[], YKS={};   // YKS: 横断の比較（論点の名前→{t,r}）
 /* 版スタンプ。VER は「この行を伏せたファイル内容」の sha256 先頭8桁で、
    npm test（scripts/version-stamp.mjs）が一致を強制する。
    内容を変えれば必ず変わるので、画面の値を見れば新旧を判別できる。 */
-const VER='bd0611d5';
+const VER='d4251c08';
 const KEY=BOOK.key;                    // 手元の記録の保存先（冊ごと）
 const LV=['未学習','要復習','不安あり','覚えた','完璧'];
 const LVC=['#64748b','#ef4444','#eab308','#22c55e','#3b82f6'];
@@ -1681,7 +1681,7 @@ const SEN_LB='ABCDE';
      重み … まだ 4・外した 3・当てた 1（点数の低い穴や当てた穴ばかりにならないように）
    問題ごとの ng で、空けてはいけない組み合わせを除く。
      ng.both: [[i,j,…]] … 全部を同時に空けると手がかりが無くなる組み合わせ
-     ng.hint: [[i,j]]   … j が開いていると i の答えのヒントになる（i を空けるなら j も空け、i を先に答える）
+     ng.hint: [[i,j]]   … j が開いていると i の答えのヒントになる（i を空けるなら j も空ける）
    番号は文中の穴の出現順（0 始まり）。条件を満たす組が無ければ、空ける数を1つ減らして探す。 */
 const SEN_MAX=3, SEN_W={'-':4,'0':3,'1':1};
 /* 1回に空ける数は文の長さで決める（2026-10-13）。穴を除いた字数で40字に1つまで、上限 SEN_MAX。
@@ -1707,19 +1707,11 @@ function senDraw(n,m,bh){                      // 重み付きで m 個を重複
   }
   return out;
 }
-function senOrder(set,ng){                     // 答える順。出現順を基本に、ヒントを受ける側を先にする
-  const o=set.slice().sort((a,b)=>a-b);
-  for(const [i,j] of (ng&&ng.hint)||[]){
-    const a=o.indexOf(i), b=o.indexOf(j);
-    if(a>=0 && b>=0 && a>b){ o.splice(a,1); o.splice(b,0,i); }
-  }
-  return o;
-}
 function senPick(n,ng,bh,max){
   for(let m=Math.min(max||SEN_MAX,n); m>=1; m--){
     for(let t=0;t<200;t++){
       const set=senDraw(n,m,bh);
-      if(senOk(set,ng)) return senOrder(set,ng);
+      if(senOk(set,ng)) return set.sort((a,b)=>a-b);   // いつも文の頭から順に答える（記号も文の頭から A・B・C）
     }
   }
   return [0];
