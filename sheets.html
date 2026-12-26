@@ -31,9 +31,6 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 2px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--paper)}
 .timer .clock{font:700 24px/1 ui-monospace,Menlo,monospace;min-width:5.2em;font-variant-numeric:tabular-nums}
 .timer .clock.run{color:var(--acc)}
-.timer button{appearance:none;font:600 14px "Noto Sans JP",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--band);background:var(--band);color:#fff;cursor:pointer}
-.timer button[disabled]{opacity:.4;cursor:default}
-.timer #stop{background:var(--acc);border-color:var(--acc)}
 .timer .tot{font-size:13px;color:var(--mute)}
 .timer .tot b{color:var(--ink)}
 /* 空欄ごとの○× */
@@ -111,11 +108,9 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
   <div class="marks"><span id="mksum" aria-live="polite"></span><span id="mksync"></span><button type="button" id="mkcode" hidden>同期コードを入れる</button></div>
   <div class="timer" aria-label="学習時間">
     <span class="clock" id="clock">0:00</span>
-    <button type="button" id="start">スタート</button>
-    <button type="button" id="stop" disabled>ストップ</button>
-    <span class="tot" id="tot" aria-live="polite">今日の合計 <b>0分</b></span>
+    <span class="tot" id="tot"></span>
   </div>
-  <p class="hint">穴埋めでは、空欄を押すと答えが出ます（もう一度押すと隠れます）。横に出る○か×を押すと記録し、答えの文字が緑（正答）か赤（誤答）になります。押し間違えたら、答えを隠して開き直すと選び直せます。空欄の下線の色は前回の結果です。スタートからストップまでの時間を記録します（1日の区切りは3:00。時間の記録はこの端末の中だけに保存します）。穴埋め・白紙のどちらかを印刷して手で書き、答えを印刷して照らし合わせます。印刷は A4 縦1枚に収まるようにしています。</p>
+  <p class="hint">穴埋めでは、空欄を押すと答えが出ます（もう一度押すと隠れます）。横に出る○か×を押すと記録し、答えの文字が緑（正答）か赤（誤答）になります。押し間違えたら、答えを隠して開き直すと選び直せます。空欄の下線の色は前回の結果です。学習時間は自動で測ります。画面を操作すると動き、最後の操作から1分たつか、画面を離れると止まります（1日の区切りは3:00）。穴埋め・白紙のどちらかを印刷して手で書き、答えを印刷して照らし合わせます。印刷は A4 縦1枚に収まるようにしています。</p>
 </div>
 <main class="sheet" id="sheet" role="tabpanel"></main>
 
@@ -1982,53 +1977,56 @@ $('hideall').addEventListener('click',()=>{document.querySelectorAll('.b.show').
 $('onlyng').addEventListener('click',()=>{M.only=!M.only;render()});
 $('restok').addEventListener('click',()=>{const a=[...document.querySelectorAll('.b.show')].filter(b=>!b.dataset.v);if(!a.length)return;a.forEach(b=>mark(b,'1'));marked()});
 mkLoad();
-/* ---- 学習時間 ---- */
-const T={start:null,tick:null,rows:new Map(),db:null,save:()=>{}};
+/* ---- 学習時間 ----
+   ボタンは押さない。操作（タップ・クリック・キー）で動き、最後の操作から1分たつか、画面を離れると止まる。次の操作でまた動く。
+   記録：端末の名前 → 日付（3:00 区切り）→ 秒。端末ごとに分けて持ち、足したものがその日の時間になる（同じ日に2台で使っても消し合わない）。
+   手元は sheetLog（この端末の分だけ）、クラウドは delta_sheet_log。 */
+const IDLE=60e3,LKEY='sheetLog';
+const T={from:0,last:0,sec:0,tick:0,ok:true,mine:{},others:{},id:''};
 const dayOf=ms=>new Date(ms-3*3600e3).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});
 const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
-const LS={get(){try{return JSON.parse(localStorage.getItem('sheetTimer')||'null')}catch(e){return null}},set(v){try{v?localStorage.setItem('sheetTimer',JSON.stringify(v)):localStorage.removeItem('sheetTimer')}catch(e){}}};
-function showTotals(){
-  const today=dayOf(Date.now());let all=0;const by={};
-  T.rows.forEach(r=>{if(r.day===today){all+=r.sec;by[r.sheet]=(by[r.sheet]||0)+r.sec}});
-  const run=T.start?(Date.now()-T.start.at)/1000:0;
-  const mins=s=>Math.floor(s/60)+'分';
-  const parts=Object.entries(by).map(([k,v])=>(SHEETS[k]?SHEETS[k].title:k)+' '+mins(v));
-  $('tot').innerHTML='今日の合計 <b>'+mins(all+run)+'</b>'+(parts.length?'（'+parts.map(esc).join('・')+'）':'')+(T.db===false?'　※記録を保存できません':'');
+const logMax=(to,src)=>{let ch=false;for(const d in src||{}){const v=+src[d]||0;if(v>(to[d]||0)){to[d]=v;ch=true}}return ch};
+const readLog=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'null')}catch(e){return null}};
+function commit(){   // 測った分を端末に書く。別のタブが書いた分に足す
+  const n=Math.floor(T.sec);if(n<1)return;T.sec-=n;
+  logMax(T.mine,readLog());const d=dayOf(T.from);T.mine[d]=(T.mine[d]||0)+n;
+  try{localStorage.setItem(LKEY,JSON.stringify(T.mine))}catch(e){T.ok=false}
+}
+function count(){   // 前に数えた所から今まで（長くても最後の操作の1分後まで）を足す
+  const to=Math.min(Date.now(),T.last+IDLE);if(to>T.from){T.sec+=(to-T.from)/1000;T.from=to}
+}
+function halt(){if(!T.tick)return;count();clearInterval(T.tick);T.tick=0;commit();M.push();paint()}
+function step(){count();if(T.sec>=10)commit();if(Date.now()>=T.last+IDLE)halt();else paint()}
+function touch(){
+  if(document.visibilityState==='hidden')return;
+  if(T.tick&&Date.now()>=T.last+IDLE)halt();   // 端末が眠っていた間は数えない
+  const now=Date.now();if(T.tick)count();else{T.from=now;T.tick=setInterval(step,1000)}
+  T.last=now;paint();
 }
 function paint(){
-  const run=!!T.start;
-  $('clock').textContent=fmt(run?(Date.now()-T.start.at)/1000:0);
-  $('clock').classList.toggle('run',run);
-  $('start').disabled=run;$('stop').disabled=!run;
-  showTotals();
+  const d=dayOf(Date.now());let all=(T.mine[d]||0)+T.sec;for(const k in T.others)all+=T.others[k][d]||0;
+  $('clock').textContent=fmt(all);$('clock').classList.toggle('run',!!T.tick);
+  $('tot').textContent='今日の学習時間（'+(T.tick?'計測中':'停止中。操作すると動きます')+'）'+(T.ok?'':'　※記録を保存できません');
 }
-$('start').addEventListener('click',()=>{T.start={at:Date.now(),sheet:S.t,mode:S.m};LS.set(T.start);T.tick=setInterval(paint,1000);paint()});
-$('stop').addEventListener('click',async()=>{
-  const st=T.start;if(!st)return;const end=Date.now();
-  clearInterval(T.tick);T.start=null;LS.set(null);
-  const sec=Math.round((end-st.at)/1000);
-  if(sec>=10){
-    const id=String(st.at);
-    const row={day:dayOf(st.at),sheet:st.sheet,mode:st.mode,start:new Date(st.at).toISOString(),end:new Date(end).toISOString(),sec};
-    T.rows.set(id,row);
-    T.save();
-  }
-  paint();
-});
-{const saved=LS.get();if(saved&&saved.at){T.start=saved;T.tick=setInterval(paint,1000)}}
+{const l=readLog();
+ if(l)T.mine=l;
+ else{   // 前の作り（スタート・ストップ）の記録を1回だけ引き継ぐ
+  try{Object.values(JSON.parse(localStorage.getItem('sheetSessions')||'{}')).forEach(r=>{if(r&&r.day&&r.sec>0)T.mine[r.day]=(T.mine[r.day]||0)+Math.round(r.sec)});
+   localStorage.setItem(LKEY,JSON.stringify(T.mine));localStorage.removeItem('sheetTimer')}catch(e){T.ok=false}}
+ try{T.id=localStorage.getItem('sheetDevice')||'';if(!T.id){T.id='d'+Math.random().toString(36).slice(2,10);localStorage.setItem('sheetDevice',T.id)}}catch(e){T.ok=false}}
+for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,touch,true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')halt()});
+window.addEventListener('pagehide',halt);
 paint();
-{const KEY='sheetSessions';
- T.save=()=>{try{const a=[...T.rows].sort((x,y)=>+x[0]-+y[0]).slice(-500);localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(a)))}catch(e){T.db=false}};
- try{Object.entries(JSON.parse(localStorage.getItem(KEY)||'{}')).forEach(([k,v])=>T.rows.set(k,v));T.db=true}catch(e){T.db=false}
- paint();}
 const q=new URLSearchParams(location.search).get('m');if(q&&/^(fill|blank|ans)$/.test(q))S.m=q;
 render();
 /* ---- ○×の同期 ----
-   アプリ（shaichi-ch1-2.html）と同じ同期コード・同じ文書の、専用のフィールド delta_sheet だけを読み書きする。
+   アプリ（shaichi-ch1-2.html）と同じ同期コード・同じ文書の、専用のフィールド delta_sheet（○×）と delta_sheet_log（学習時間）だけを読み書きする。
    1シートを1つの文字列にして入れる（空欄ごとに分けると、1文書あたりの索引の数の上限に近づくため）。
    クラウドを一度読むまでは書かない。空欄ごとに新しい方を採り、手元のほうが新しいシートだけを送る。 */
 const FBCFG={apiKey:"AIzaSyAdU1F-JtSC4j-wvqbaUJGTIosW6mOkEck",authDomain:"sharoushi-quiz-73790.firebaseapp.com",projectId:"sharoushi-quiz-73790",storageBucket:"sharoushi-quiz-73790.firebasestorage.app",messagingSenderId:"859893882829",appId:"1:859893882829:web:b2d05225c3c7acf6612e84"};
-const Y={doc:null,seen:false,remote:{},timer:0,unsub:null};
+const Y={doc:null,seen:false,remote:{},log:{},timer:0,unsub:null};
+const logNewer=()=>Object.keys(T.mine).some(d=>T.mine[d]>(Y.log[d]||0));
 const st=t=>{$('mksync').textContent=t};
 const code=()=>{try{return localStorage.getItem('sync_code')||''}catch(e){return ''}};
 const newer=t=>{const r=Y.remote[t]||{},l=M.d[t];return Object.keys(l).some(k=>!r[k]||l[k][1]>(r[k][1]||0))};
@@ -2036,8 +2034,10 @@ function send(){
   clearTimeout(Y.timer);Y.timer=0;
   if(!Y.doc||!Y.seen)return;
   const out={};for(const t in M.d)if(newer(t)){out[t]=JSON.stringify(M.d[t]);Y.remote[t]=JSON.parse(out[t])}
-  if(!Object.keys(out).length)return;
-  Y.doc.set({delta_sheet:out},{merge:true}).catch(()=>{Y.remote={};st('○×を送れませんでした（この端末には残っています）')});
+  const w={};if(Object.keys(out).length)w.delta_sheet=out;
+  if(T.id&&logNewer()){Y.log={...T.mine};w.delta_sheet_log={[T.id]:Y.log}}
+  if(!Object.keys(w).length)return;
+  Y.doc.set(w,{merge:true}).catch(()=>{Y.remote={};Y.log={};st('記録を送れませんでした（この端末には残っています）')});
 }
 M.push=()=>{clearTimeout(Y.timer);Y.timer=setTimeout(send,1500)};
 const flush=()=>{if(Y.timer)send()};
@@ -2045,22 +2045,23 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pagehide',flush);
 function connect(){
   if(Y.unsub){Y.unsub();Y.unsub=null}
-  Y.doc=null;Y.seen=false;Y.remote={};
+  Y.doc=null;Y.seen=false;Y.remote={};Y.log={};T.others={};
   const c=code();$('mkcode').hidden=!!c;
-  if(!c){st('○×はこの端末だけに保存（同期コードなし）');return}
+  if(!c){st('○×と時間はこの端末だけに保存（同期コードなし。学習記録には載りません）');return}
   if(!Y.ready)return;
   st('同期に接続中…');
   Y.doc=firebase.firestore().collection('sync').doc(c);
   Y.unsub=Y.doc.onSnapshot(snap=>{
-    const f=(snap.exists&&snap.data().delta_sheet)||{};Y.remote={};
+    const all=(snap.exists&&snap.data())||{},f=all.delta_sheet||{},lg={...(all.delta_sheet_log||{})};Y.remote={};
+    Y.log=lg[T.id]||{};delete lg[T.id];T.others=lg;logMax(T.mine,Y.log);paint();
     for(const t in f){try{Y.remote[t]=JSON.parse(f[t])||{}}catch(e){}}
     const ch=mkMerge(Y.remote);Y.seen=true;
     if(ch){mkSave();
       document.querySelectorAll('.b[data-k]:not(.show)').forEach(b=>{const v=mkLast(S.t,b.dataset.k);b.classList.remove('r0','r1');if(v)b.classList.add('r'+v)});
       paintMarks()}
-    st('○×は端末をまたいで同期中');
-    if(Object.keys(M.d).some(newer))M.push();
-  },()=>st('同期につながりません（○×はこの端末に残っています）'));
+    st('○×と時間は端末をまたいで同期中');
+    if(Object.keys(M.d).some(newer)||logNewer())M.push();
+  },()=>st('同期につながりません（記録はこの端末に残っています）'));
 }
 $('mkcode').addEventListener('click',()=>{const c=(prompt('アプリと同じ同期コードを入れてください')||'').trim();if(!c)return;try{localStorage.setItem('sync_code',c)}catch(e){}connect();if(!Y.ready)load()});
 async function load(){
@@ -2070,7 +2071,7 @@ async function load(){
     firebase.initializeApp(FBCFG);
     await firebase.auth().signInAnonymously();
     Y.ready=true;connect();
-  }catch(e){Y.loading=false;st('同期につながりません（○×はこの端末に残っています）')}
+  }catch(e){Y.loading=false;st('同期につながりません（記録はこの端末に残っています）')}
 }
 connect();load();
 }
