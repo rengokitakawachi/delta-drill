@@ -22,7 +22,7 @@ export function kuran(line, rows = []) {
     const a = m[1], before = hide(line.slice(0, m.index)), after = hide(line.slice(m.index + m[0].length));
     const bun = before.split('。').slice(before.endsWith('。') ? -2 : -1).join('。');   // 空欄のある文
     const add = type => hits.push({ type, a, line });
-    if (HANTEI.test(a) && !SHOW.test(after) && YOKOKU.test(bun)) add('yokoku');
+    if (!SHOW.test(after) && (HANTEI.test(a) && YOKOKU.test(bun) || /[てで]も./.test(a))) add('yokoku');   // 後ろは、答えの中に「でも」がある形
     if (/^(前|後|以前|以後|かかわらず.*|問わず|限らず)$/.test(a)) add('chishiki');
     if (/[たる][日月]の$/.test(before) && /^(翌|前)々?[日月]$/.test(a)) add('kiten');
     // 数字と「される／されない」は、偶然の重なりが多いので人が読む

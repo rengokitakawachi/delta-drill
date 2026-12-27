@@ -3,7 +3,7 @@
 > 自動生成: `npm run map`（scripts/repo-map.mjs）。**手編集禁止**。
 > ファイルの追加/削除/大幅なサイズ変化の後は手動で再生成してコミットすること（自動更新はされない）。
 
-全体: 111 ファイル / 約 8645 KB
+全体: 111 ファイル / 約 8643 KB
 
 ## 領域一覧
 
@@ -23,7 +23,7 @@
 | package.json | 1 | 1 | npm scripts 定義（依存ゼロ） |  |
 | README.md | 1 | 3 | リポ説明（配信URL・Pages手順） |  |
 | roudou-ippan.html | 1 | 96 | 労働一般 確認問題（単体配信物） | △ 大きい。部分読み推奨 |
-| scripts/ | 8 | 44 | AI/開発支援スクリプト（地図生成・ビルド検証） |  |
+| scripts/ | 8 | 43 | AI/開発支援スクリプト（地図生成・ビルド検証） |  |
 | shaichi-ch1-2.html | 1 | 125 | 正式な学習アプリ delta drill（①〜⑩の冊を切り替える本体。問題は data/） | 直接編集可。編集後 npm run version:fix |
 | sheets.html | 1 | 182 | —（未登録領域。役割を AREAS に追記推奨） |  |
 | vercel.json | 1 | 0 | —（未登録領域。役割を AREAS に追記推奨） |  |
