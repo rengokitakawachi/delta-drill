@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// delta sheet の空欄の言い方の検査（npm test で毎回かかる）。決まりは docs/question-rules.md。
+// delta sheet と drill の選択式の、空欄の言い方の検査（npm test で毎回かかる）。決まりは docs/question-rules.md。
 // 当たったら、直すか、読んで問題なければ scripts/kuran-ok.mjs に理由を付けて足す。
 import fs from 'fs';
 import { kuran, mieru, TYPES } from './kuran.mjs';
@@ -54,7 +54,16 @@ const MIERU = [
   ['3回', '毎年2月及び8月の□', false],
 ];
 for (const [a, t, ataru] of MIERU) if ((mieru(a, t).length > 0) !== ataru) bad.push(`検査の試し：${ataru ? '当たるはずの文に当たらない' : '当たらないはずの文に当たる'}（答え「${a}」）：${t}`);
-const tameshi = Object.values(REI).flat().length * 2 + 1 + MIERU.length;
+// 名詞の後ろの「が、」は主語なので当てない。逆接の「が、」には当てる
+const GA = [
+  ['賃金の額が、100分の80以上であるときは[[支給されない]]', false],
+  ['被保険者が、故意に事故を起こしたときは[[行わない]]', false],
+  ['加算は繰下げ受給から行われるが、[[増額されない]]', true],
+  ['請求はできるが、加算は[[行われない]]', true],
+  ['受給権はあったが、支給は[[されない]]', true],
+];
+for (const [t, ataru] of GA) if (kuran(t).some(h => h.type === 'yokoku') !== ataru) bad.push(`検査の試し：${ataru ? '当たるはずの文に当たらない' : '当たらないはずの文に当たる'}：${t}`);
+const tameshi = Object.values(REI).flat().length * 2 + 1 + MIERU.length + GA.length;
 
 const file = process.argv[2] || new URL('../sheets.html', import.meta.url);
 const src = fs.readFileSync(file, 'utf8'), at = src.indexOf('const SHEETS=');
@@ -72,13 +81,28 @@ for (const k in SHEETS) SHEETS[k].secs.forEach((c, q) => {
     }
   });
 });
+// drill の選択式（控えも）。答えがほかの所に見えている型は、一緒に空ける組まで見る check-questions.mjs がかける。
+// ⑪キーワードは用語を1つ答える形で、言い方の型が無いので外す
+let d = 0;
+const dir = new URL('../data/', import.meta.url);
+for (const f of process.argv[2] ? [] : fs.readdirSync(dir).filter(f => /^q\d+\.json$/.test(f) && f !== 'q11.json').sort()) {
+  for (const q of JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')).q) if (q.t === 'sen') {
+    const t = q.text.replace(/【(.+?)】/g, (_, x) => `[[${x.split('|')[0]}]]`);
+    d += (t.match(/\[\[/g) || []).length;
+    for (const h of kuran(t).filter(h => h.type !== 'hoka')) {
+      const e = list.find(([s, a, part]) => s === q.no && a === h.a && t.includes(part));
+      if (e) used.add(e);
+      else bad.push(`${q.no}［${h.a}］${TYPES[h.type]}：${t}`);
+    }
+  }
+}
 for (const e of list) {
   if (!e[3]) bad.push(`一覧の行に理由がない：${e.join('／')}`);
-  if (!used.has(e)) bad.push(`もう当たらない行が一覧に残っている（scripts/kuran-ok.mjs から消す）：${e.slice(0, 3).join('／')}`);
+  if (!used.has(e) && !(process.argv[2] && /^\d/.test(e[0]))) bad.push(`もう当たらない行が一覧に残っている（scripts/kuran-ok.mjs から消す）：${e.slice(0, 3).join('／')}`);
 }
 if (bad.length) {
   console.log(`FAIL check-kuran: ${bad.length}件`);
   bad.slice(0, 40).forEach(b => console.log('  ' + b));
   process.exit(1);
 }
-console.log(`PASS check-kuran: 空欄${n}（読んで通した ${OK.length}・直す予定 ${MADA.length}）、試しの文${tameshi}`);
+console.log(`PASS check-kuran: シートの空欄${n}・選択式の空欄${d}（読んで通した ${OK.length}・直す予定 ${MADA.length}）、試しの文${tameshi}`);
