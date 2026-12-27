@@ -2,7 +2,7 @@
 // delta sheet の空欄の言い方の検査（npm test で毎回かかる）。決まりは docs/question-rules.md。
 // 当たったら、直すか、読んで問題なければ scripts/kuran-ok.mjs に理由を付けて足す。
 import fs from 'fs';
-import { kuran, TYPES } from './kuran.mjs';
+import { kuran, mieru, TYPES } from './kuran.mjs';
 import { OK, MADA } from './kuran-ok.mjs';
 
 // 直す前に実際にあった文（PR 229〜235）。型 → [必ず当たる文, 直した文（当たってはいけない）]
@@ -42,7 +42,19 @@ for (const type in REI) for (const [mae, ato] of REI[type]) {
   const h = kuran(ato); if (h.length) bad.push(`検査の試し：直した文に当たる（${TYPES[h[0].type]}）：${ato}`);
 }
 if (!kuran(...HOKA).some(h => h.type === 'hoka')) bad.push('検査の試し：ほかの行に見えている答えに当たらない');
-const tameshi = Object.values(REI).flat().length * 2 + 1;
+// 答えが文の残りに見えている型（drill の選択式と共通の部品）。□ が調べる空欄
+const MIERU = [
+  ['6期', '児童手当は、毎年2月、4月、6月、8月、10月及び12月の□に支払う', true],
+  ['65', '□歳以上の者と、40歳以上65歳未満の者', true],
+  ['市町村', '□に置く。委員は、市町村長が任命する', true],
+  ['申請のあった日', '申請のあった日から30日以内に、□にさかのぼる', true],
+  ['都道府県', '□は、当該都道府県内の事業を行う', true],
+  ['10円', '5円以上10円未満は□に切上げ', true],
+  ['65', '□歳以上の者と、40歳以上の者', false],
+  ['3回', '毎年2月及び8月の□', false],
+];
+for (const [a, t, ataru] of MIERU) if ((mieru(a, t).length > 0) !== ataru) bad.push(`検査の試し：${ataru ? '当たるはずの文に当たらない' : '当たらないはずの文に当たる'}（答え「${a}」）：${t}`);
+const tameshi = Object.values(REI).flat().length * 2 + 1 + MIERU.length;
 
 const file = process.argv[2] || new URL('../sheets.html', import.meta.url);
 const src = fs.readFileSync(file, 'utf8'), at = src.indexOf('const SHEETS=');

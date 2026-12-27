@@ -6,6 +6,7 @@
 //   o160 「翌日」→「その日」で「そのその日」
 // 目視では見つからないので機械で止める。
 import fs from 'node:fs';
+import { mieru } from './kuran.mjs';
 
 const FILE = 'shaichi-ch1-2.html';
 const html = fs.readFileSync(FILE, 'utf8');
@@ -201,7 +202,6 @@ for (const q of Q) {
 // 本文（穴でない部分）から答えが分かるのは常に漏れ。ほかの穴の正解から分かるのは、
 // q.ng.hint に [その穴, ヒントになる穴] として登録してあれば、アプリが一緒に空けるので漏れにしない。
 function leakMsgs(text, i, filled) {
-  const out = [];
   const gs = [...text.matchAll(/【(.+?)】/g)];
   const ans = gs[i][1].split('|')[0];
   let k = 0;
@@ -209,30 +209,7 @@ function leakMsgs(text, i, filled) {
     const n = k++;
     return n === i ? '□' : filled.includes(n) ? x.split('|')[0] : '■';
   });
-  const after = rest.slice(rest.indexOf('□') + 1);
-  const restNo = rest.replace('□', '');
-  if (/^\d+$/.test(ans)) {
-    // 数字だけの答えは、直後の単位とあわせて文中に再登場したら漏れ（「65歳以上」と「65歳未満」）
-    const unit = (after.match(/^[^\d、。（(■]/) || [''])[0];
-    if (unit && restNo.includes(ans + unit)) out.push(`答え「${ans}${unit}」が文中にもある`);
-  } else if (ans.length >= 2) {
-    // 主体名などは部分一致でも漏れる（「市町村」と「市町村長」、「都道府県」と「当該都道府県内」）
-    if (restNo.includes(ans)) out.push(`答え「${ans}」が文中にもある`);
-  }
-  // 「N期／N回」は、列挙された項目を数えれば答えが出る
-  const cm = ans.match(/^(\d+)(期|回)$/);
-  if (cm) {
-    for (const m of restNo.matchAll(/(?:[^、。]{1,8}、)+[^、。]{1,8}?及び[^、。の]{1,8}/g)) {
-      // 「児童手当は、毎年2月、4月…及び12月」の先頭の「児童手当は」のような別物を数えないよう、
-      // 末尾の項目と同じ字で終わる項目だけを、後ろから数える
-      const items = m[0].split(/、|及び/);
-      const tail = items[items.length - 1].slice(-1);
-      let n = 0;
-      for (let j = items.length - 1; j >= 0 && items[j].endsWith(tail); j -= 1) n += 1;
-      if (n === Number(cm[1])) out.push(`「${ans}」は列挙（${m[0]}）を数えれば分かる`);
-    }
-  }
-  return out;
+  return mieru(ans, rest);
 }
 function senLeaks(text, ng) {
   const out = [];
