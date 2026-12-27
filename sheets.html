@@ -33,6 +33,8 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .timer .clock.run{color:var(--acc)}
 .timer .tot{font-size:13px;color:var(--mute)}
 .timer .tot b{color:var(--ink)}
+.timer button{appearance:none;font:600 14px "Noto Sans JP",sans-serif;min-height:44px;padding:0 18px;margin-left:auto;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.timer button:disabled{opacity:.4;cursor:default}
 /* 空欄ごとの○× */
 .marks{margin:6px 0;font-size:13px;color:var(--mute);display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
 .marks b{color:var(--ink)}
@@ -109,6 +111,7 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
   <div class="timer" aria-label="学習時間">
     <span class="clock" id="clock">0:00</span>
     <span class="tot" id="tot"></span>
+    <button type="button" id="stop">停止</button>
   </div>
 </div>
 <main class="sheet" id="sheet" role="tabpanel"></main>
@@ -1974,7 +1977,7 @@ $('onlyng').addEventListener('click',()=>{M.only=!M.only;render()});
 $('restok').addEventListener('click',()=>{const a=[...document.querySelectorAll('.b.show')].filter(b=>!b.dataset.v);if(!a.length)return;a.forEach(b=>mark(b,'1'));marked()});
 mkLoad();
 /* ---- 学習時間 ----
-   ボタンは押さない。操作（タップ・クリック・キー）で動き、最後の操作から1分たつか、画面を離れると止まる。次の操作でまた動く。
+   操作（タップ・クリック・キー）で動き、最後の操作から1分たつか、画面を離れるか、停止ボタンを押すと止まる。次の操作でまた動く。
    記録：端末の名前 → 日付（3:00 区切り）→ 秒。端末ごとに分けて持ち、足したものがその日の時間になる（同じ日に2台で使っても消し合わない）。
    手元は sheetLog（この端末の分だけ）、クラウドは delta_sheet_log。 */
 const IDLE=60e3,LKEY='sheetLog';
@@ -1993,7 +1996,8 @@ function count(){   // 前に数えた所から今まで（長くても最後の
 }
 function halt(){if(!T.tick)return;count();clearInterval(T.tick);T.tick=0;commit();M.push();paint()}
 function step(){count();if(T.sec>=10)commit();if(Date.now()>=T.last+IDLE)halt();else paint()}
-function touch(){
+function touch(e){
+  if(e.target.closest&&e.target.closest('#stop'))return;   // 停止ボタンを押す操作では動かさない
   if(document.visibilityState==='hidden')return;
   if(T.tick&&Date.now()>=T.last+IDLE)halt();   // 端末が眠っていた間は数えない
   const now=Date.now();if(T.tick)count();else{T.from=now;T.tick=setInterval(step,1000)}
@@ -2001,7 +2005,7 @@ function touch(){
 }
 function paint(){
   const d=dayOf(Date.now());let all=(T.mine[d]||0)+T.sec;for(const k in T.others)all+=T.others[k][d]||0;
-  $('clock').textContent=fmt(all);$('clock').classList.toggle('run',!!T.tick);
+  $('clock').textContent=fmt(all);$('clock').classList.toggle('run',!!T.tick);$('stop').disabled=!T.tick;
   $('tot').textContent='今日の学習時間（'+(T.tick?'計測中':'停止中。操作すると動きます')+'）'+(T.ok?'':'　※記録を保存できません');
 }
 {const l=readLog();
@@ -2013,6 +2017,7 @@ function paint(){
 for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,touch,true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')halt()});
 window.addEventListener('pagehide',halt);
+$('stop').addEventListener('click',halt);
 paint();
 const q=new URLSearchParams(location.search).get('m');if(q&&/^(fill|blank|ans)$/.test(q))S.m=q;
 render();
