@@ -65,6 +65,7 @@ for (const q of Q.slice(0, NQ)) {
     seen.add(x.qx);
     const c = { ...q, id: tag, qx: x.qx, w: x.w, r: x.r };
     delete c.xs; delete c.wa; if (x.wa) c.wa = x.wa;
+    delete c.ts; if (x.ts) c.ts = x.ts;
     Q.push(c);
   });
 }
@@ -133,6 +134,16 @@ for (const q of Q) {
           if (q.qx.split(x).length - 1 !== 1) errs.push(`${q.id} の誤り版に wa「${x}」が1回でない`);
           const ch = spotChunks(q.qx, q.w);
           if (ch && !ch.some(c => !c.hit && c.t.includes(x))) errs.push(`${q.id} の wa「${x}」が w と別の節に収まっていない`);
+        }
+        // ts（答えの画面に出す [誤りの語, 正しくは]）は、替えた語 w とは別の、別解 wa に入っている語を直す形であること。
+        // w・r は「×の文の w を r に戻すと正しい文」のまま持つので、下の置き換えの検査は緩めない
+        if (q.ts !== undefined) {
+          if (!Array.isArray(q.ts) || q.ts.length !== 2 || !q.ts.every(x => typeof x === 'string' && x) || q.ts[0] === q.ts[1]) errs.push(`${q.id} の ts は [誤りの語, 正しくは] の2つの違う文字列で書く`);
+          else {
+            if (q.qx.split(q.ts[0]).length - 1 !== 1) errs.push(`${q.id} の誤り版に ts「${q.ts[0]}」が1回でない`);
+            if (!(q.wa || []).includes(q.ts[0])) errs.push(`${q.id} の ts「${q.ts[0]}」が wa に無い（誤り箇所として選べない）`);
+            if (q.qx.replace(q.ts[0], q.ts[1]) === q.q) errs.push(`${q.id} の ts は w・r と同じ直し方なので要らない`);
+          }
         }
         // sj（論点の主語の節）は誤り版に1回だけ現れ、w とも wa とも別の節にあること
         for (const x of q.sj || []) {
