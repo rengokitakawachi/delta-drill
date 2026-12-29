@@ -7,6 +7,10 @@ import { OK, MADA } from './kuran-ok.mjs';
 
 // 直す前に実際にあった文（PR 229〜235）。型 → [必ず当たる文, 直した文（当たってはいけない）]
 const REI = {
+  narabi: [
+    ['死亡の当時胎児だった子が生まれたら、[[将来に向かって]][[生計を維持]]されていたとみなす', '死亡の当時胎児だった子が生まれたら、死亡した者に[[生計を維持]]されていたとみなす。その効力が生じるのは[[将来に向かって]]（将来に向かって／死亡の時にさかのぼって）'],
+    ['[[厚生労働大臣]]の[[認可]]があった日に成立する', '成立する日：[[厚生労働大臣の認可]]があった日'],
+  ],
   yokoku: [
     ['振替加算は繰下げ受給から行われるが、[[増額されない]]', '振替加算は繰下げ受給から行われる。その額は[[増額されない]]（増額される／増額されない）'],
     ['生計を維持する配偶者や子がいても、加算は[[行われない]]', '生計を維持する配偶者や子がいる場合の加算：[[行われない]]（行われる／行われない）'],
@@ -82,6 +86,7 @@ for (const k in SHEETS) SHEETS[k].secs.forEach((c, q) => {
   });
 });
 // drill の選択式（控えも）。答えがほかの所に見えている型は、一緒に空ける組まで見る check-questions.mjs がかける。
+// 空欄が並ぶ型は、アプリが並んだ2つを同時に空けないので当てない（shaichi-ch1-2.html の senNg）。
 // ⑪キーワードは用語を1つ答える形で、言い方の型が無いので外す
 let d = 0;
 const dir = new URL('../data/', import.meta.url);
@@ -89,7 +94,7 @@ for (const f of process.argv[2] ? [] : fs.readdirSync(dir).filter(f => /^q\d+\.j
   for (const q of JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')).q) if (q.t === 'sen') {
     const t = q.text.replace(/【(.+?)】/g, (_, x) => `[[${x.split('|')[0]}]]`);
     d += (t.match(/\[\[/g) || []).length;
-    for (const h of kuran(t).filter(h => h.type !== 'hoka')) {
+    for (const h of kuran(t).filter(h => h.type !== 'hoka' && h.type !== 'narabi')) {
       const e = list.find(([s, a, part]) => s === q.no && a === h.a && t.includes(part));
       if (e) used.add(e);
       else bad.push(`${q.no}［${h.a}］${TYPES[h.type]}：${t}`);

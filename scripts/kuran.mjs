@@ -8,6 +8,7 @@ const YOKOKU = /([るたいうくすむつだ]が、|も$|も、|ても|でも|�
 const SHOW = /^[^［]*?（[^（）]*／[^（）]*）/;   // 選択肢を空欄の外に見せている
 
 export const TYPES = {
+  narabi: '空欄が並んでいて、何を答えるのか分からない（決まり1）',
   yokoku: '言い方から答えが分かる（決まり3）',
   chishiki: '知識がなくても入る（決まり2）',
   kiten: '時期の起点が空欄の外にある（決まり5）',
@@ -54,6 +55,7 @@ export function kuran(line, rows = []) {
     const a = m[1], before = hide(line.slice(0, m.index)), after = hide(line.slice(m.index + m[0].length));
     const bun = before.split('。').slice(before.endsWith('。') ? -2 : -1).join('。');   // 空欄のある文
     const add = type => hits.push({ type, a, line });
+    if (/^の?\[\[/.test(line.slice(m.index + m[0].length).replace(/^(<[^>]*>)+/, ''))) add('narabi');   // 次の空欄との間に何も無いか、「の」だけ
     if (!SHOW.test(after) && (HANTEI.test(a) && YOKOKU.test(bun) || /[てで]も./.test(a))) add('yokoku');   // 後ろは、答えの中に「でも」がある形
     if (/^(前|後|以前|以後|かかわらず.*|問わず|限らず)$/.test(a)) add('chishiki');
     if (/[たる][日月]の$/.test(before) && /^(翌|前)々?[日月]$/.test(a)) add('kiten');
