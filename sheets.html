@@ -112,7 +112,7 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
     <button type="button" data-m="ans">答え</button>
     <button type="button" id="hideall">空欄をすべて隠す</button>
     <button type="button" id="print">この表示を印刷</button>
-    <button type="button" class="sm" id="onlyng" aria-pressed="false">○以外を解く</button>
+    <button type="button" class="sm" id="onlyng" aria-pressed="false">×だけ解く</button>
     <button type="button" class="sm" id="restok">開いた残りを○</button>
   </div>
   <div class="timer" aria-label="学習時間">
@@ -1934,7 +1934,7 @@ const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
 function paintMarks(){
   document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.innerHTML=c.ok+c.ng?`${c.ok}/${c.n}`:''});
   const c=KEYS[S.t]?tally(S.t):null;
-  $('onlyng').textContent='○以外を解く'+(c&&c.n>c.ok?' '+(c.n-c.ok):'');
+  $('onlyng').textContent='×だけ解く'+(c&&c.ng?' '+c.ng:'');
   $('onlyng').setAttribute('aria-pressed',M.only);
   $('onlyng').disabled=$('restok').disabled=S.m!=='fill';
 }
@@ -1954,7 +1954,7 @@ function render(){
   }).join('');
   $('sheet').className='sheet mode-'+S.m;
   $('sheet').innerHTML=`<div class="sh"><h2>${sh.title}<span style="font-size:13px;font-weight:500"> ― ${label}</span></h2><div class="meta">${sh.law}<br><span class="name">日付　　　／　　　正答　　　／　　　</span></div></div><div class="cols">${body}</div><footer class="src">${SRC[bk.k]||''}</footer>`;
-  if(S.m==='fill'&&M.only&&!document.querySelector('.b[data-k]'))$('sheet').insertAdjacentHTML('afterbegin','<p class="hint">このシートの空欄は、すべて○です。</p>');
+  if(S.m==='fill'&&M.only&&!document.querySelector('.b[data-k]'))$('sheet').insertAdjacentHTML('afterbegin','<p class="hint">このシートに、前回×の空欄はありません。</p>');
   paintMarks();
 }
 $('books').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;S.b=b.dataset.b;const bk=BOOKS.find(x=>x.k===S.b);const f=bk.items.find(i=>SHEETS[i[0]]);S.t=f?f[0]:'';render()});
