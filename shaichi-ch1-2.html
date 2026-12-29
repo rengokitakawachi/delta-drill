@@ -521,7 +521,7 @@ let Q=[], CHS=[], YKS={};   // YKS: 横断の比較（論点の名前→{t,r}）
 /* 版スタンプ。VER は「この行を伏せたファイル内容」の sha256 先頭8桁で、
    npm test（scripts/version-stamp.mjs）が一致を強制する。
    内容を変えれば必ず変わるので、画面の値を見れば新旧を判別できる。 */
-const VER='a3de689a';
+const VER='f80800a3';
 const KEY=BOOK.key;                    // 手元の記録の保存先（冊ごと）
 const LV=['未学習','要復習','不安あり','覚えた','完璧'];
 const LVC=['#64748b','#ef4444','#eab308','#22c55e','#3b82f6'];
@@ -1484,7 +1484,7 @@ function load(){
     /* 穴埋め（2026-10-12〜）。空欄が複数あれば A・B・C の順に1つずつ答え、答えるたびにその穴の正解を開く。
        全部当たれば正解。旧版は1つだけをランダムに抜き、残りの穴を正解で埋めて見せていた（答えが漏れていた）。 */
     const all=[...cur.text.matchAll(/【(.+?)】/g)].map(m=>{ const o=m[1].split('|'); return {ans:o[0], opts:shuffle(o.slice())}; });
-    cur._pick=senPick(all.length, cur.ng, senBh(cur.id,all.length), senOpen(cur.text));          // 空ける穴（出現順の番号）。残りの穴は正解で埋めて見せる
+    cur._pick=senPick(all.length, senNg(cur), senBh(cur.id,all.length), senOpen(cur.text));          // 空ける穴（出現順の番号）。残りの穴は正解で埋めて見せる
     cur._gs=cur._pick.map(i=>all[i]);
     cur._k=0; cur._res=[];
     cur._ans=cur._gs.map(g=>g.ans).join('／');
@@ -1692,6 +1692,13 @@ function senOpen(text){
   return Math.max(1, Math.min(SEN_MAX, Math.floor(n/40)));
 }
 function senBh(id,n){ const r=rec(id), b=(r&&r.bh)||''; return (typeof b==='string'&&b.length===n)?b:'-'.repeat(n); }
+/* 文中で並んだ2つの穴（間に何も無いか「の」だけ）は、同時に空けない（2026-12-29 木下氏）。
+   空欄が2つ続くと、区切りも、それぞれ何を答えるのかも分からなくなるため。 */
+function senNg(q){
+  const ms=[...q.text.matchAll(/【(.+?)】/g)], ng=q.ng||{}, both=(ng.both||[]).slice();
+  for(let i=1;i<ms.length;i++) if(/^の?$/.test(q.text.slice(ms[i-1].index+ms[i-1][0].length,ms[i].index).replace(/<[^>]*>/g,''))) both.push([i-1,i]);
+  return {both:both,hint:ng.hint};
+}
 function senOk(set,ng){
   if(!ng) return true;
   for(const c of ng.both||[]) if(c.every(i=>set.includes(i))) return false;

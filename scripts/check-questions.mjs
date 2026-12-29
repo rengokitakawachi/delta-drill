@@ -249,6 +249,12 @@ for (const q of Q) {
   for (const c of [...((q.ng && q.ng.both) || []), ...((q.ng && q.ng.hint) || [])]) {
     if (!Array.isArray(c) || c.some((x) => !Number.isInteger(x) || x < 0 || x >= n)) errs.push(`${q.id} の ng に範囲外の穴の番号がある`);
   }
+  // アプリは、並んだ穴（間に何も無いか「の」だけ）を同時に空けない（senNg）。「一緒に空ける」組が並んでいると、その穴は一度も空かない
+  const at = [...q.text.matchAll(/【(.+?)】/g)];
+  for (const [i, j] of (q.ng && q.ng.hint) || []) {
+    const [a, b] = [Math.min(i, j), Math.max(i, j)];
+    if (b === a + 1 && at[b] && /^の?$/.test(q.text.slice(at[a].index + at[a][0].length, at[b].index).replace(/<[^>]*>/g, ''))) errs.push(`${q.id} の ng.hint [${i},${j}] は並んだ穴なので、穴${i}が一度も空かない（文を直す）`);
+  }
 }
 
 // 受動態で義務や権限を問うのに、誰からの求めかが書かれていないと答えようがない。
