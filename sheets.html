@@ -12,20 +12,33 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#eceff4,#0b1220);--paper:light-dark(#ffffff,#141c2e);--ink:light-dark(#111827,#e5e9f2);
---mute:light-dark(#5b6475,#9aa5ba);--line:light-dark(#cfd5df,#2b3650);--band:#1f3a68;--acc:#c2185b;--ans:light-dark(#c2185b,#ff7aa8)}
+--mute:light-dark(#5b6475,#9aa5ba);--line:light-dark(#cfd5df,#2b3650);--band:#1f3a68;--pick:light-dark(#dfe8f6,#24385c);--pickl:light-dark(#1f3a68,#7fa3dc);--acc:#c2185b;--ans:light-dark(#c2185b,#ff7aa8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
 .bar{max-width:900px;margin:0 auto;padding:14px 16px 6px}
-.bar h1{font-size:20px;margin:0 0 8px}
-.tabs,.modes{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-.tabs button,.modes button,.pbtn{appearance:none;font:600 14px "Noto Sans JP",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
-.tabs button[aria-selected=true],.modes button[aria-pressed=true]{border-color:var(--band);background:var(--band);color:#fff}
-.tabs button[disabled]{opacity:.45;cursor:default}
-.books{padding-bottom:6px;border-bottom:2px solid var(--line)}
-.books button{font-size:15px}
-.books button small{font-weight:400;opacity:.8;font-size:11px}
-.pbtn{background:var(--acc);border-color:var(--acc);color:#fff}
+.top{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.bar h1{font-size:20px;margin:0}
+.sync{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--mute)}
+.bar button{appearance:none;font:600 14px "Noto Sans JP",sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.bar button:disabled{opacity:.45;cursor:default}
+.bar button.sm{font-size:13px;min-height:36px;padding:0 12px}
+.bar button.sm[aria-pressed=true]{background:var(--pick);border-color:var(--pickl)}
+/* 冊：下線のタブ */
+.books{display:flex;margin:4px 0 0;border-bottom:2px solid var(--line)}
+.books button{flex:1 0 auto;border:0;border-bottom:4px solid transparent;border-radius:0;margin-bottom:-2px;padding:0 8px;background:none;color:var(--mute);font-size:16px;font-weight:500}
+.books button[aria-selected=true]{color:var(--ink);font-weight:900;border-bottom-color:var(--pickl)}
+@media(max-width:600px){.books{flex-wrap:wrap}.books button{flex:0 0 25%}}
+/* 制度：四角いボタン */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.tabs button[aria-selected=true]{background:var(--pick);border-color:var(--pickl);font-weight:900}
+.tabs small{font-weight:400;font-size:12px;color:var(--mute);margin-left:6px}
+.tabs small:empty{display:none}
+/* 表示の切り替え：文字だけ */
+.modes{display:flex;align-items:center;gap:0 6px;flex-wrap:wrap;margin:2px 0}
+.modes button:not(.sm){border:0;background:none;color:var(--mute);font-size:13px;font-weight:400;padding:0 8px}
+.modes button[data-m][aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:5px}
+#hideall{margin-left:auto}
 button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .hint{font-size:13px;color:var(--mute);margin:4px 0 0}
 .timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 2px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--paper)}
@@ -33,18 +46,10 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .timer .clock.run{color:var(--acc)}
 .timer .tot{font-size:13px;color:var(--mute)}
 .timer .tot b{color:var(--ink)}
-.timer button{appearance:none;font:600 14px "Noto Sans JP",sans-serif;min-height:44px;padding:0 18px;margin-left:auto;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
-.timer button:disabled{opacity:.4;cursor:default}
+.timer button{margin-left:auto;padding:0 18px}
 /* 空欄ごとの○× */
-.marks{margin:6px 0;font-size:13px;color:var(--mute);display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
-.marks b{color:var(--ink)}
-.marks button{appearance:none;font:600 13px "Noto Sans JP",sans-serif;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
-.tabs button small.mk{font-weight:400;opacity:.85;font-size:11px;margin-left:5px}
 .mk2{white-space:nowrap;margin:0 3px}
 .mk2 button{appearance:none;font:700 15px/1 "Noto Sans JP",sans-serif;width:38px;height:32px;margin:2px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;vertical-align:middle}
-.ok{color:light-dark(#1b7f4b,#5fd39a)}.ng{color:light-dark(#d32020,#ff7b7b)}
-.marks b.ok{color:light-dark(#1b7f4b,#5fd39a)}.marks b.ng{color:light-dark(#d32020,#ff7b7b)}
-.tabs button[aria-selected=true] .ok{color:#8ff0bd}.tabs button[aria-selected=true] .ng{color:#ffb0b0}
 .mode-fill .b.r1{border-bottom:2.5px solid #2e9e63}
 .mode-fill .b.r0{border-bottom:2.5px solid #e04848}
 .mode-fill .b.given{color:inherit;border-bottom:0;min-width:0!important;padding:0;cursor:auto}
@@ -95,19 +100,21 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
 </head>
 <body>
 <div class="bar">
-  <h1>delta sheet <small style="font-size:.6em;font-weight:500">制度別 要点シート（アウトプット練習）</small></h1>
-  <div class="tabs books" role="tablist" id="books" aria-label="冊"></div>
+  <div class="top">
+    <h1>delta sheet <small style="font-size:.6em;font-weight:500">制度別 要点シート（アウトプット練習）</small></h1>
+    <div class="sync"><span id="mksync"></span><button type="button" class="sm" id="mkcode" hidden>同期コードを入れる</button></div>
+  </div>
+  <div class="books" role="tablist" id="books" aria-label="冊"></div>
   <div class="tabs" role="tablist" id="tabs" aria-label="制度"></div>
   <div class="modes" id="modes" aria-label="表示">
     <button type="button" data-m="fill">穴埋め</button>
     <button type="button" data-m="blank">白紙</button>
     <button type="button" data-m="ans">答え</button>
     <button type="button" id="hideall">空欄をすべて隠す</button>
-    <button type="button" id="onlyng" aria-pressed="false">×だけ解く</button>
-    <button type="button" id="restok">開いた残りを○</button>
-    <button type="button" class="pbtn" id="print">この表示を印刷</button>
+    <button type="button" id="print">この表示を印刷</button>
+    <button type="button" class="sm" id="onlyng" aria-pressed="false">×だけ解く</button>
+    <button type="button" class="sm" id="restok">開いた残りを○</button>
   </div>
-  <div class="marks"><span id="mksum" aria-live="polite"></span><span id="mksync"></span><button type="button" id="mkcode" hidden>同期コードを入れる</button></div>
   <div class="timer" aria-label="学習時間">
     <span class="clock" id="clock">0:00</span>
     <span class="tot" id="tot"></span>
@@ -1925,15 +1932,15 @@ const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
   if(given)return `<span class="b given">${a}</span>`;
   return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}" style="min-width:${Math.max(2.2,a.length*1.05+.8)}em">${a}</span>`});
 function paintMarks(){
-  document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.innerHTML=c.ok+c.ng?`<span class="ok" title="正答">${c.ok}</span>・<span class="ng" title="誤答">${c.ng}</span>／${c.n}`:''});
+  document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.innerHTML=c.ok+c.ng?`${c.ok}/${c.n}`:''});
   const c=KEYS[S.t]?tally(S.t):null;
-  $('mksum').innerHTML=c?`このシート：<b class="ok">正答 ${c.ok}</b>・<b class="ng">誤答 ${c.ng}</b>・まだ ${c.n-c.ok-c.ng}（全${c.n}）`:'';
+  $('onlyng').textContent='×だけ解く'+(c&&c.ng?' '+c.ng:'');
   $('onlyng').setAttribute('aria-pressed',M.only);
   $('onlyng').disabled=$('restok').disabled=S.m!=='fill';
 }
 function render(){
   const bk=BOOKS.find(b=>b.k===S.b);
-  $('books').innerHTML=BOOKS.map(b=>{const n=b.items.filter(i=>SHEETS[i[0]]).length;return `<button type="button" role="tab" data-b="${b.k}" aria-selected="${b.k===S.b}">${b.n}<small> ${n}/${b.items.length}</small></button>`}).join('');
+  $('books').innerHTML=BOOKS.map(b=>`<button type="button" role="tab" data-b="${b.k}" aria-selected="${b.k===S.b}">${b.n}</button>`).join('');
   $('tabs').innerHTML=bk.items.length?bk.items.map(([k,n])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${k===S.t}" ${SHEETS[k]?'':'disabled title="準備中"'}>${n}${SHEETS[k]?'':'（準備中）'}</button>`).join(''):'<span class="hint">この冊は、給付の後に作ります（準備中）</span>';
   const sh=SHEETS[S.t]&&bookOf(S.t)===bk?SHEETS[S.t]:null;
   document.querySelectorAll('#modes [data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.m));
@@ -2039,7 +2046,7 @@ function send(){
   const w={};if(Object.keys(out).length)w.delta_sheet=out;
   if(T.id&&logNewer()){Y.log={...T.mine};w.delta_sheet_log={[T.id]:Y.log}}
   if(!Object.keys(w).length)return;
-  Y.doc.set(w,{merge:true}).catch(()=>{Y.remote={};Y.log={};st('記録を送れませんでした（この端末には残っています）')});
+  Y.doc.set(w,{merge:true}).catch(()=>{Y.remote={};Y.log={};st('送信できません（この端末に保存済み）')});
 }
 M.push=()=>{clearTimeout(Y.timer);Y.timer=setTimeout(send,1500)};
 const flush=()=>{if(Y.timer)send()};
@@ -2049,9 +2056,9 @@ function connect(){
   if(Y.unsub){Y.unsub();Y.unsub=null}
   Y.doc=null;Y.seen=false;Y.remote={};Y.log={};T.others={};
   const c=code();$('mkcode').hidden=!!c;
-  if(!c){st('○×と時間はこの端末だけに保存（同期コードなし。学習記録には載りません）');return}
+  if(!c){st('この端末だけに保存');return}
   if(!Y.ready)return;
-  st('同期に接続中…');
+  st('接続中…');
   Y.doc=firebase.firestore().collection('sync').doc(c);
   Y.unsub=Y.doc.onSnapshot(snap=>{
     const all=(snap.exists&&snap.data())||{},f=all.delta_sheet||{},lg={...(all.delta_sheet_log||{})};Y.remote={};
@@ -2061,19 +2068,19 @@ function connect(){
     if(ch){mkSave();
       document.querySelectorAll('.b[data-k]:not(.show)').forEach(b=>{const v=mkLast(S.t,b.dataset.k);b.classList.remove('r0','r1');if(v)b.classList.add('r'+v)});
       paintMarks()}
-    st('○×と時間は端末をまたいで同期中');
+    st('同期中');
     if(Object.keys(M.d).some(newer)||logNewer())M.push();
-  },()=>st('同期につながりません（記録はこの端末に残っています）'));
+  },()=>st('同期できません（この端末に保存済み）'));
 }
 $('mkcode').addEventListener('click',()=>{const c=(prompt('アプリと同じ同期コードを入れてください')||'').trim();if(!c)return;try{localStorage.setItem('sync_code',c)}catch(e){}connect();if(!Y.ready)load()});
 async function load(){
-  if(!code()||Y.loading)return;Y.loading=true;st('同期に接続中…');
+  if(!code()||Y.loading)return;Y.loading=true;st('接続中…');
   try{
     for(const n of ['app','auth','firestore'])await new Promise((ok,ng)=>{const x=document.createElement('script');x.src='https://www.gstatic.com/firebasejs/10.12.5/firebase-'+n+'-compat.js';x.onload=ok;x.onerror=ng;document.head.append(x)});
     firebase.initializeApp(FBCFG);
     await firebase.auth().signInAnonymously();
     Y.ready=true;connect();
-  }catch(e){Y.loading=false;st('同期につながりません（記録はこの端末に残っています）')}
+  }catch(e){Y.loading=false;st('同期できません（この端末に保存済み）')}
 }
 connect();load();
 }
