@@ -74,8 +74,12 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .tb th{background:var(--pick);font-weight:700;font-size:12px;line-height:1.4}
 .tb td:empty{height:26px}
 .tb .b{max-width:100%}
+.tb .b:not(.given){min-width:min(var(--w),100%)!important}
+.tb .one .b:not(.given){min-width:100%!important}
+.mode-fill .tb .b:not(.show):not(.given){white-space:nowrap;overflow:hidden;vertical-align:bottom;width:min(var(--w),100%)}
+.mode-fill .tb .one .b:not(.show):not(.given){width:100%}
 .tb .mk2{display:inline-block;white-space:normal;margin:0;max-width:100%;vertical-align:middle}
-@media screen and (max-width:700px){.tb th,.tb td{padding:3px 2px;font-size:11.5px}.tb th{font-size:11px}.tb .b{min-width:min(2.2em,100%)!important;padding:0 1px}.tb .mk2 button{margin:2px 1px}}
+@media screen and (max-width:700px){.tb th,.tb td{padding:3px 2px;font-size:11.5px}.tb th{font-size:11px}.tb .b{padding:0 1px}.tb .mk2 button{margin:2px 1px}}
 .sec li.sub{list-style:"・";margin-left:.6em}
 .b{display:inline-block;border-bottom:1.2px solid var(--ink);min-width:2.2em;padding:0 3px;text-align:center;line-height:1.25;color:transparent}
 .mode-ans .b{color:var(--ans);font-weight:700}
@@ -114,6 +118,7 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
   .mode-ans .b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .lines{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .mode-fill .b.show{color:transparent!important;background:none}
+  .mode-fill .tb .b.show{white-space:nowrap;overflow:hidden;vertical-align:bottom;width:min(var(--w),100%)}.mode-fill .tb .one .b.show{width:100%}
   .sec{margin:0 0 6px}
   .sec li{font-size:10.6px;line-height:1.62;margin:1px 0}
   .tb th,.tb td{font-size:10.4px;line-height:1.45;padding:2px 5px}.tb th{font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tb td:empty{height:22px}
@@ -2145,7 +2150,7 @@ const SHEETS={
    '⑧ 保険給付を受ける権利｜[[5年]]',
    '⑧ 保険給付の返還を受ける権利｜[[5年]]'
   ]},
-  {h:'3 援用',p:'③p.212 ④p.262 ⑤p.159 ⑥p.293 ⑦p.253 ⑧p.277',wd:[72,28],cols:['時効の援用','（要る／要らない）'],w:'権利ごとに、時効の援用が要るかを、表に書く。',items:[
+  {h:'3 援用',p:'③p.212 ④p.262 ⑤p.159 ⑦p.253 ⑧p.277',wd:[72,28],cols:['時効の援用','（要る／要らない）'],w:'権利ごとに、時効の援用が要るかを、表に書く。',items:[
    '③④ 平均給与額の修正などで額を計算し直した、未支給分を受ける権利｜[[要る]]',
    '⑤⑧ 徴収金の徴収・還付｜[[要らない]]',
    '⑦⑧ 年金を受ける権利｜[[要る]]',
@@ -2183,15 +2188,15 @@ const SHEETS={
   {h:'2 労働保険・社会保険',p:'③p.218 ④p.265〜266 ⑤p.162〜163 ⑥p.298〜299 ⑦p.258 ⑧p.282',full:1,wd:[52,24,24],cols:['違反した者','拘禁刑（ないときは「なし」）','罰金'],w:'刑の重さを、表に書く。',items:[
    '③④⑤ 事業主｜[[6か月以下]]｜[[30万円以下]]',
    '③④ 事業主以外の者（④は被保険者、受給資格者など）｜[[6か月以下]]｜[[20万円以下]]',
-   '⑥⑧ 届出をしない事業主、督促の期限までに保険料を納めない事業主｜[[6か月以下]]｜[[50万円以下]]',
+   '⑥⑧ 届出をしない、又は虚偽の届出をした事業主、督促の期限までに保険料を納めない事業主｜[[6か月以下]]｜[[50万円以下]]',
    '⑥⑧ 立入検査等で答弁しない、事業主以外の者｜[[6か月以下]]｜[[30万円以下]]',
    '⑥ 秘密を漏らした保険者の役員等｜[[1年以下]]｜[[100万円以下]]',
    '⑦ 不正な手段で給付を受けた者｜[[3年以下]]｜[[100万円以下]]',
-   '⑦ 資格の得喪などについて、虚偽の届出をした被保険者｜[[6か月以下]]｜[[30万円以下]]',
+   '⑦ 資格の得喪などについて、虚偽の届出をした被保険者・世帯主｜[[6か月以下]]｜[[30万円以下]]',
    '⑦ 資格の得喪などについて、届出をしなかった被保険者｜[[なし]]｜[[30万円以下]]'
   ]},
   {h:'3 過料',p:'⑥p.298〜299 ⑦p.258 ⑧p.282',w:'過料の額を書く。',n:7,items:[
-   '⑦の資格の得喪など以外の届出をしない被保険者：[[10万円]]以下の過料',
+   '⑦の資格の得喪など以外の届出をしない、又は虚偽の届出をした被保険者：[[10万円]]以下の過料',
    '⑧で、受給権者の死亡を届け出ない、戸籍法の届出義務者：[[10万円]]以下の過料',
    '⑥で、設立を命じられた健保組合の認可を期日までに申請しない事業主：負担すべき保険料額の[[2倍]]以下の過料'
   ]},
@@ -2305,7 +2310,7 @@ function paintMarks(){
   $('onlyng').disabled=$('restok').disabled=S.m!=='fill';
 }
 /* 表の節。白紙では、答えを書くセルだけを空ける */
-const table=sec=>`<table class="tb"><colgroup>${sec.wd.map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${sec.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${sec.items.map(r=>`<tr>${r.split('｜').map(c=>`<td>${S.m==='blank'&&c.includes('[[')?'':c.split('<br>').map(blank).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const table=sec=>`<table class="tb" style="--w:${Math.max(...[...sec.items.join().matchAll(/\[\[(.+?)\]\]/g)].map(m=>m[1].length))*1.05+.8}em"><colgroup>${sec.wd.map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${sec.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${sec.items.map(r=>`<tr>${r.split('｜').map(c=>`<td${/^\[\[[^\]]+\]\]$/.test(c)?' class="one"':''}>${S.m==='blank'&&c.includes('[[')?'':c.split('<br>').map(blank).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 function render(){
   const bk=BOOKS.find(b=>b.k===S.b);
   $('books').innerHTML=BOOKS.map(b=>`<button type="button" role="tab" data-b="${b.k}" aria-selected="${b.k===S.b}">${b.n}</button>`).join('');
