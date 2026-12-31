@@ -72,13 +72,18 @@ const tameshi = Object.values(REI).flat().length * 2 + 1 + MIERU.length + GA.len
 const file = process.argv[2] || new URL('../sheets.html', import.meta.url);
 const src = fs.readFileSync(file, 'utf8'), at = src.indexOf('const SHEETS=');
 const SHEETS = eval('(' + src.slice(at + 13, src.indexOf('\n};', at) + 2) + ')');
+// 節のグラフの題・背景・出所。答えが見えていないかを、行と同じように見る
+const fa = src.indexOf('const FIGS=');
+const FIGS = fa < 0 ? {} : eval('(' + src.slice(fa + 11, src.indexOf('\n};', fa) + 2) + ')');
 const list = [...OK, ...MADA], used = new Set();
 let n = 0;
 for (const k in SHEETS) SHEETS[k].secs.forEach((c, q) => {
-  const T = c.items.map(x => x.s || x);
+  const T = c.items.map(x => x.s || x), f = FIGS[c.fig];
+  if (c.fig && !f) bad.push(`${SHEETS[k].title} ${q + 1}：グラフ ${c.fig} が無い`);
+  const zu = f ? [f.t, f.u, ...f.bg, f.src] : [];
   T.forEach((t, i) => {
     n += (t.match(/\[\[/g) || []).length;
-    for (const h of kuran(t, [c.h, c.w, ...T.filter((_, j) => j !== i)])) {
+    for (const h of kuran(t, [c.h, c.w, ...zu, ...T.filter((_, j) => j !== i)])) {
       const e = list.find(([s, a, part]) => s === k && a === h.a && t.includes(part));
       if (e) used.add(e);
       else bad.push(`${SHEETS[k].title} ${q + 1}-${i + 1}［${h.a}］${TYPES[h.type]}：${t}`);
