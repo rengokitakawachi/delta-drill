@@ -76,6 +76,21 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .mode-fill .b.show.v1{color:light-dark(#1b7f4b,#5fd39a)}
 .mode-fill .b.show.v0{color:light-dark(#d32020,#ff7b7b)}
 .b:focus-visible{outline:2px solid #4c8dff;outline-offset:1px}
+.fig{margin:5px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:4px;break-inside:avoid}
+.fig figcaption b{display:block;font-size:12.5px;line-height:1.4}
+.fig figcaption span{font-size:11px;color:var(--mute)}
+.fig svg{display:block;width:100%;height:auto;--f1:light-dark(#1f5fb8,#6aa9f5);--f2:light-dark(#d9561a,#f58a55);--f4:light-dark(#7fb0ee,#3f74b8);--f5:light-dark(#777,#9a9a9a)}
+.fig text{font:400 11px "Noto Sans JP",sans-serif;fill:var(--ink);stroke:var(--paper);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.fig text.m{font-size:10px;fill:var(--mute)}
+.fig text.v{font-weight:700}
+.fig line{stroke:var(--line);stroke-width:1}
+.fig line.k{stroke:var(--mute);stroke-dasharray:3 2}
+.fig polyline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.fig .l1{stroke:var(--f1);stroke-width:2}.fig .l2{stroke:var(--f2)}.fig .l4{stroke:var(--f4);stroke-width:2}.fig .l5{stroke:var(--f5);stroke-width:2;stroke-dasharray:4 3}
+.fig circle{stroke:var(--paper);stroke-width:1.5}
+.fig .d1,.fig .f1{fill:var(--f1)}.fig .d2{fill:var(--f2)}.fig .d4{fill:var(--f4)}.fig .d5,.fig .f5{fill:var(--f5)}
+.sec .bg li{font-size:12px;line-height:1.55;margin:1px 0}
+.fsrc{font-size:10px;line-height:1.4;color:var(--mute);margin:2px 0 0}
 .prompt{font-size:12.5px;margin:2px 0}
 .lines{background-image:repeating-linear-gradient(to bottom,transparent 0 21px,var(--line) 21px 22px);border-left:2px solid var(--line)}
 footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
@@ -94,6 +109,9 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
   .sec li{font-size:10.6px;line-height:1.62;margin:1px 0}
   .sec h3{font-size:12px}
   .prompt{font-size:10.6px}
+  .fig{padding:3px 6px;margin-top:3px}.fig figcaption b{font-size:11px}.fig figcaption span{font-size:9.5px}
+  .fig svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sec .bg li{font-size:10px;line-height:1.45;margin:0}.fsrc{font-size:8px;margin:0}
   .cols{column-gap:14px}
 }
 </style>
@@ -1983,8 +2001,107 @@ const SHEETS={
    '300月とみなした障害厚生年金の額には[[算入しない]]',
    '当事者が死亡した日から[[1か月]]以内の請求は、死亡日の前日に請求したものとみなす'
   ]}
- ]}
+ ]},
+ r_toukei:{title:'統計の用語と率',law:'⑨労一 2026年度版',secs:[
+  {h:'1 労働力調査の用語',p:'p.298',w:'就業者の2つの区分と、完全失業者の3つの条件を書く。',n:7,items:[
+   '労働力人口＝就業者＋完全失業者',
+   '就業者でも完全失業者でもない者：[[非労働力人口]]',
+   '就業者は、次の2つに分かれる',
+   {s:'調査週間中に、収入を伴う仕事を[[1時間]]以上した者：[[従業者]]'},
+   {s:'仕事を持ちながら、調査週間中に少しも仕事をしなかった者（給料の支払を受けている雇用者など）：[[休業者]]'},
+   '完全失業者は、次の3つの条件をすべて満たす者',
+   {s:'仕事がなくて、調査週間中に少しも仕事をしなかった'},
+   {s:'仕事があれば[[すぐ就く]]ことができる'},
+   {s:'調査週間中に、[[仕事を探す活動]]や事業を始める準備をしていた'},
+   {s:'過去の求職活動の結果を待っている場合：条件に[[含む]]（含む／含まない）'}]},
+  {h:'2 率の計算',p:'p.298・299',w:'労働力率と完全失業率の計算式を書く。',n:4,items:[
+   '分母はどれか（15歳以上の人口／労働力人口／就業者）',
+   {s:'労働力率（労働力人口比率）＝労働力人口÷[[15歳以上の人口]]'},
+   {s:'完全失業率＝完全失業者数÷[[労働力人口]]'},
+   '生産年齢人口：15歳以上[[65]]歳未満の人口'],fig:'mji'},
+  {h:'3 求人倍率',p:'p.298',w:'求人倍率の計算式と、2つの求人倍率の景気に対する動き方を書く。',n:5,items:[
+   '求人倍率＝[[求人数]]÷[[求職者数]]',
+   '「有効」の数：その月の新規の数に、[[前月から繰り越された数]]を加えたもの',
+   '景気に対する動き（先行する／ほぼ一致する／遅れる）',
+   {s:'有効求人倍率：[[ほぼ一致する]]'},
+   {s:'新規求人倍率：[[先行する]]'}],fig:'shitsugyo'},
+  {h:'4 賃金と労働時間の用語',p:'p.299',w:'現金給与額に入るもの・入らないものと、給与の区分を書く。',n:5,items:[
+   '現金給与額：所得税や社会保険料を[[差し引く前]]の金額（差し引く前／差し引いた後）',
+   {s:'退職を事由に支払われる退職金：[[含まない]]（含む／含まない）'},
+   '現金給与総額＝きまって支給する給与＋[[特別に支払われた給与]]',
+   'きまって支給する給与のうち、時間外手当、休日出勤手当、深夜手当など：[[所定外給与]]',
+   '早出、残業、臨時の呼出、休日出勤の実労働時間数：[[所定外労働時間数]]']}]},
+ r_chosa:{title:'統計調査の特徴',law:'⑨労一 2026年度版',secs:[
+  {h:'1 労働力と就業の調査',p:'p.300・308',w:'労働力調査と就業構造基本調査の、実施機関・対象・周期を書く。',n:5,items:[
+   '労働力調査（総務省・基幹統計）',
+   {s:'対象：全国の[[世帯]]とその構成員（世帯／事業所）'},
+   {s:'周期：[[毎月]]'},
+   '就業構造基本調査（基幹統計）',
+   {s:'実施機関：[[総務省]]（総務省／厚生労働省）'},
+   {s:'周期：昭和57年以降は[[5年]]ごと'},
+   {s:'就業と不就業の状態を、全国と[[地域]]別に明らかにする'}]},
+  {h:'2 賃金と労働時間の調査',p:'p.299・303・304',w:'毎月勤労統計調査と就労条件総合調査の対象と、年次有給休暇の取得率の計算式を書く。',n:7,items:[
+   '毎月勤労統計調査（厚生労働省）',
+   {s:'対象：[[事業所]]（世帯／事業所）'},
+   {s:'統計法の区分：[[基幹統計]]（基幹統計／一般統計）'},
+   {s:'報告の拒否や虚偽の報告：[[罰則がある]]（罰則がある／罰則はない）'},
+   '就労条件総合調査（厚生労働省・一般統計）',
+   {s:'対象：常用労働者[[30]]人以上の民営企業'},
+   {s:'年次有給休暇の取得率（％）＝取得日数計÷[[付与日数計]]×100'}],fig:'yukyu'},
+  {h:'3 入職・離職と雇用均等の調査',p:'p.307',w:'雇用動向調査と雇用均等基本調査が、それぞれ何を調べるかを書く。',n:5,items:[
+   '雇用動向調査（厚生労働省・一般統計）',
+   {s:'入職と離職の状況などを調べ、[[労働力の移動]]の実態を明らかにする'},
+   {s:'入職率と離職率の分母：[[年初]]の常用労働者数'},
+   '雇用均等基本調査（厚生労働省・一般統計）',
+   {s:'男女の雇用均等の状況と、育児休業や介護休業の利用状況などを調べる'}],fig:'ikukyu'}]},
 };
+/* 節に置くグラフと背景。節の fig がここの名前を指す。数値は官公庁の公表値。空欄の答えをここに書かない（check-kuran が見る） */
+const FIGS={
+ shitsugyo:{t:'失業率が上がる時は、求人倍率が下がる',u:'完全失業率（％）と有効求人倍率（倍）　年平均',bg:['1997〜99年の景気後退で、完全失業者が2年で87万人増えた。失業率の頂点は2002年。','2008年のリーマンショックで再び悪化し、求人倍率は0.47倍まで下がった。','2020年の感染症では、雇用調整助成金などで雇用が守られ、失業率の上がり方は小さかった。'],src:'総務省「労働力調査」、厚生労働省「職業安定業務統計」をもとに作成。背景は労働経済白書（平成22年版・令和4年版）'},
+ mji:{t:'谷が浅くなり、M字は台形に近づいた',u:'女性の年齢階級別の労働力率（％）',bg:['結婚や出産で仕事を離れ、子育てが落ち着いてから戻る人が多いと、30代に谷ができる。','未婚の人が増えたことと、結婚後も働き続ける人が増えたことで、谷が浅くなった。','谷の位置も、30〜34歳から35〜39歳へ動いた。'],src:'総務省「労働力調査」、厚生労働省「働く女性の実情」（令和7年版）をもとに作成'},
+ yukyu:{t:'年5日の義務が始まってから、取得率が上がった',u:'年次有給休暇の取得率（％）',bg:['同僚への気兼ねやためらいから、取得率が低いままだった。','そこで、年10日以上付与される労働者に、年5日を取らせることが使用者の義務になった。','この調査は、前の年の1年間を調べる。2024年の数字が載るのは令和7年の調査。'],src:'厚生労働省「就労条件総合調査」（平成31年〜令和7年）をもとに作成'},
+ ikukyu:{t:'長く1割に届かなかったが、5年ほどで5割を超えた',u:'男性の育児休業取得率（％・調査の年度）',bg:['産後パパ育休は、子の出生後8週間以内に4週間まで取れる休業。2回に分けられる。','2022年4月には、育休の制度を知らせ、取るかどうかを確かめることが事業主の義務になった。','2023年度の30.1％から、年に約10ポイントずつ上がっている。'],src:'厚生労働省「雇用均等基本調査」をもとに作成。2011年度は岩手・宮城・福島を除く'}
+};
+/* グラフを描く。幅360の枠で描き、列の幅に合わせて伸び縮みする */
+const DRAW=(()=>{
+  const T=(x,y,v,c='',a='middle')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${v}</text>`;
+  const L=(x1,y1,x2,y2,c='g')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c}"/>`;
+  const P=(pts,c)=>`<polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join()).join(' ')}" class="${c}"/>`;
+  const D=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="3.5" class="${c}"/>`;
+  const X0=26,X1=348,grid=(vs,Y)=>vs.map(v=>L(X0,Y(v),X1,Y(v))+T(X0-5,Y(v)+4,v,'m','end')).join('');
+  const svg=(h,name,b)=>`<svg viewBox="0 0 360 ${h}" role="img" aria-label="${name}">${b}</svg>`;
+  return {
+    shitsugyo(n){
+      const U=[2.6,2.8,2.8,2.5,2.3,2.1,2.1,2.2,2.5,2.9,3.2,3.4,3.4,4.1,4.7,4.7,5.0,5.4,5.3,4.7,4.4,4.1,3.9,4.0,5.1,5.1,4.6,4.3,4.0,3.6,3.4,3.1,2.8,2.4,2.4,2.8,2.8,2.6,2.6,2.5,2.5];
+      const R=[.68,.62,.70,1.01,1.25,1.40,1.40,1.08,.76,.64,.63,.70,.72,.53,.48,.59,.59,.54,.64,.83,.95,1.06,1.04,.88,.47,.52,.65,.80,.93,1.09,1.20,1.36,1.50,1.61,1.60,1.18,1.13,1.28,1.31,1.25,1.22];
+      const X=y=>X0+4+(y-1985)*(X1-X0-14)/40,A=v=>94-v*70/6,B=v=>188-v*62/2;
+      const pt=(S,Y,c,y,dy,v,dx=0)=>D(X(y),Y(S[y-1985]),c)+T(X(y)+dx,Y(S[y-1985])+dy,v,'v');
+      return svg(206,n,T(2,11,'失業率','v','start')+grid([0,2,4,6],A)+P(U.map((v,i)=>[X(1985+i),A(v)]),'l1')
+        +pt(U,A,'d1',1990,15,'1990年 2.1')+pt(U,A,'d1',2002,-7,'2002年 5.4')+pt(U,A,'d1',2009,-7,'2009年 5.1',14)+pt(U,A,'d1',2020,-8,'2020年 2.8')
+        +T(2,115,'求人倍率','v','start')+grid([0,1,2],B)+P(R.map((v,i)=>[X(1985+i),B(v)]),'l2')
+        +pt(R,B,'d2',1990,-7,'1990年 1.40',12)+pt(R,B,'d2',1999,14,'1999年 0.48')+pt(R,B,'d2',2009,14,'2009年 0.47')+pt(R,B,'d2',2018,-7,'2018年 1.61')
+        +[1985,1995,2005,2015,2025].map(y=>T(X(y),203,y,'m')).join(''))},
+    mji(n){
+      const K=['15〜','20〜','25〜','30〜','35〜','40〜','45〜','50〜','55〜','60〜','65〜'];
+      const S=[['1985年',[16.6,71.9,54.1,50.6,60.0,67.9,68.1,61.0,51.0,38.5,15.5],'l5'],['2015年',[16.8,68.5,80.3,71.2,71.8,74.8,77.5,76.3,69.0,50.6,15.3],'l4'],['2025年',[24.0,78.4,90.5,85.9,82.7,84.3,84.8,82.3,78.5,67.6,19.7],'l1']];
+      const X=i=>X0+12+i*30,Y=v=>158-v*1.3;
+      return svg(178,n,grid([0,20,40,60,80,100],Y)+S.map(([,v,c])=>P(v.map((q,i)=>[X(i),Y(q)]),c)).join('')
+        +S.map(([y,,c],i)=>L(100+i*82,12,122+i*82,12,c)+T(126+i*82,16,y,'v','start')).join('')
+        +D(X(3),Y(50.6),'d5')+T(X(3),Y(50.6)+15,'50.6（谷）','v')+D(X(3),Y(71.2),'d4')+T(X(3),Y(71.2)+14,'71.2（谷）','v')+D(X(4),Y(82.7),'d1')+T(X(4)+4,Y(82.7)-10,'82.7（谷）','v')
+        +K.map((k,i)=>T(X(i),173,k,'m')).join(''))},
+    yukyu(n){
+      const V=[[2018,52.4],[2019,56.3],[2020,56.6],[2021,58.3],[2022,62.1],[2023,65.3],[2024,66.9]],Y=v=>112-v*1.0,X=i=>X0+26+i*45;
+      return svg(130,n,grid([0,20,40,60,80],Y)+V.map(([y,v],i)=>`<path d="M${X(i)-10} ${Y(0)}V${Y(v)+3}q0-3 3-3h14q3 0 3 3V${Y(0)}z" class="${i?'f1':'f5'}"/>`+T(X(i),Y(v)-5,v,'v')+T(X(i),126,y,'m')).join('')
+        +L(X(0)+22.5,14,X(0)+22.5,112,'k')+T(X(0)+27,20,'2019年4月 年5日の義務','v','start'))},
+    ikukyu(n){
+      const V=[[1996,.12],[1999,.42],[2002,.33],[2004,.56],[2005,.5],[2007,1.56],[2008,1.23],[2009,1.72],[2010,1.38],[2011,2.63],[2012,1.89],[2013,2.03],[2014,2.3],[2015,2.65],[2016,3.16],[2017,5.14],[2018,6.16],[2019,7.48],[2020,12.65],[2021,13.97],[2022,17.13],[2023,30.1],[2024,40.5],[2025,50.9]];
+      const X=y=>X0+4+(y-1995)*(X1-X0-34)/30,Y=v=>112-v*1.6,pt=(y,v,dx,dy,a)=>D(X(y),Y(v),'d1')+T(X(y)+dx,Y(v)+dy,v,'v',a);
+      return svg(130,n,grid([0,20,40,60],Y)+L(X(2022.5),12,X(2022.5),112,'k')+T(X(2022.5)-5,28,'2022年10月 産後パパ育休','v','end')+P(V.map(([y,v])=>[X(y),Y(v)]),'l1')
+        +pt(1996,.12,0,-7,'middle')+pt(2019,7.48,-4,-7,'end')+pt(2023,30.1,8,4,'start')+pt(2024,40.5,8,4,'start')+pt(2025,50.9,0,-8,'middle')
+        +[1995,2005,2015,2025].map(y=>T(X(y),126,y,'m')).join(''))}
+  };
+})();
+const figure=k=>{const f=FIGS[k];return `<figure class="fig"><figcaption><b>${f.t}</b><span>${f.u}</span></figcaption>${DRAW[k](f.u)}<ul class="bg">${f.bg.map(x=>`<li>${x}</li>`).join('')}</ul><p class="fsrc">出所：${f.src}</p></figure>`};
 const BOOKS=[
  {k:'1',n:'①労基',items:[['l_keiyaku','労働契約'],['l_kaiko','解雇の制限と予告'],['l_heikin','平均賃金'],['l_chingin','賃金の支払・休業手当'],['l_henkei','変形労働時間制'],['l_36','時間外労働・休日労働'],['l_warimashi','割増賃金'],['l_nenkyu','年次有給休暇'],['l_shugyo','就業規則']]},
  {k:'2',n:'②安衛',items:[['a_sokatsu','総括安全衛生管理者・安全管理者'],['a_eisei','衛生管理者・産業医'],['a_suishin','推進者・委員会'],['a_ukeoi','請負組織の安全衛生管理体制'],['a_kyoiku','安全衛生教育'],['a_kenshin','健康診断'],['a_mensetsu','面接指導・ストレスチェック']]},
@@ -1993,7 +2110,8 @@ const BOOKS=[
  {k:'5',n:'⑤徴収',items:[['c_seiritsu','保険関係の成立と消滅'],['c_ikkatsu','保険関係の一括'],['c_gaisan','概算保険料と増加概算保険料'],['c_ennou','延納'],['c_kakutei','確定保険料と超過額の扱い'],['c_merit','メリット制'],['c_tokusoku','督促と延滞金'],['c_kumiai','労働保険事務組合']]},
  {k:'6',n:'⑥健保',items:[['h_ryoyo','療養の給付・一部負担金'],['h_nyuin','入院時食事療養費・生活療養費'],['h_heiyo','保険外併用療養費'],['h_ryoyohi','療養費'],['h_houmon','訪問看護療養費'],['h_isou','移送費'],['h_shobyo','傷病手当金'],['h_maiso','埋葬料（費）'],['h_ichiji','出産育児一時金'],['h_teate','出産手当金'],['h_kazoku','家族給付'],['h_kogaku','高額療養費'],['h_gassan','高額介護合算療養費'],['h_soshitsu','資格喪失後の保険給付']]},
  {k:'7',n:'⑦国年',items:[['rourei','老齢基礎年金'],['furikae','振替加算'],['fuka','付加年金'],['shogai','障害基礎年金'],['izoku','遺族基礎年金'],['kafu','寡婦年金'],['shibou','死亡一時金'],['dattai7','脱退一時金'],['menjo','保険料免除'],['dantai','事務を代わりに行う団体']]},
- {k:'8',n:'⑧厚年',items:[['tokubetsu','特別支給の老齢厚生年金'],['roukou','老齢厚生年金'],['kakyu','加給年金額'],['zaishoku','在職老齢年金'],['shogaikou','障害厚生年金'],['teate8','障害手当金'],['izokukou','遺族厚生年金'],['kafukasan','中高齢寡婦加算・経過的寡婦加算'],['dattai8','脱退一時金'],['bunkatsu','離婚時の年金分割']]}
+ {k:'8',n:'⑧厚年',items:[['tokubetsu','特別支給の老齢厚生年金'],['roukou','老齢厚生年金'],['kakyu','加給年金額'],['zaishoku','在職老齢年金'],['shogaikou','障害厚生年金'],['teate8','障害手当金'],['izokukou','遺族厚生年金'],['kafukasan','中高齢寡婦加算・経過的寡婦加算'],['dattai8','脱退一時金'],['bunkatsu','離婚時の年金分割']]},
+  {k:'9',n:'⑨労一',items:[['r_toukei','統計の用語と率'],['r_chosa','統計調査の特徴']]}
 ];
 const SRC={
  '1':'出典：①基礎講座 労働基準法（2027年度版）の各ページ。',
@@ -2003,7 +2121,8 @@ const SRC={
  '4':'出典：④基礎講座 雇用保険法（2027年度版）の各ページ。賃金日額の上限・下限は教材に載る令和8年8月からの額です。',
  '6':'出典：⑥基礎講座 健康保険法（2027年度版）の各ページ。額は教材に載る令和8年度の値で、高額療養費は令和8年8月からの額です。令和9年度の改定が出たら確かめ直します。',
  '7':'出典：⑦基礎講座 国民年金法（2027年度版）の各ページ。額は、教材に載る令和8年度の改定率（1.085／1.082）で計算した値です。令和9年度の改定率が出たら確かめ直します。',
- '8':'出典：⑧基礎講座 厚生年金保険法（2026年度版）の各ページと、改正・訂正情報2・3。額は令和8年度の改定率（1.085／1.082。従前額は1.084／1.082）で計算した値です。2027年度版が出たら確かめ直します。'
+ '8':'出典：⑧基礎講座 厚生年金保険法（2026年度版）の各ページと、改正・訂正情報2・3。額は令和8年度の改定率（1.085／1.082。従前額は1.084／1.082）で計算した値です。2027年度版が出たら確かめ直します。',
+ '9':'出典：⑨基礎講座 労務管理その他の労働に関する一般常識（2026年度版）の各ページ。従業者・休業者は白書統計対策 p.8・9、統計法の区分は同書と厚生労働省の調査の概要。2027年度版が出たら確かめ直します。'
 };
 const bookOf=k=>BOOKS.find(b=>b.items.some(i=>i[0]===k));
 const S={b:'7',t:'rourei',m:'fill'};{const qt=new URLSearchParams(location.search).get('t');if(qt&&SHEETS[qt]){S.t=qt;S.b=bookOf(qt).k}}
@@ -2047,7 +2166,7 @@ function render(){
   const body=sh.secs.map(sec=>{
     const head=`<h3><span>${sec.h}</span><small>${sec.p}</small></h3>`;
     if(S.m==='blank') return `<div class="sec">${head}<p class="prompt">${sec.w}</p><div class="lines" style="height:${sec.n*22+4}px"></div></div>`;
-    return `<div class="sec">${head}<ul>${sec.items.map(it=>typeof it==='string'?`<li>${blank(it)}</li>`:`<li class="sub">${blank(it.s)}</li>`).join('')}</ul></div>`;
+    return `<div class="sec">${head}<ul>${sec.items.map(it=>typeof it==='string'?`<li>${blank(it)}</li>`:`<li class="sub">${blank(it.s)}</li>`).join('')}</ul>${sec.fig?figure(sec.fig):''}</div>`;
   }).join('');
   $('sheet').className='sheet mode-'+S.m;
   $('sheet').innerHTML=`<div class="sh"><h2>${sh.title}<span style="font-size:13px;font-weight:500"> ― ${label}</span></h2><div class="meta">${sh.law}<br><span class="name">日付　　　／　　　正答　　　／　　　</span></div></div><div class="cols">${body}</div><footer class="src">${SRC[bk.k]||''}</footer>`;
