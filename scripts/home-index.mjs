@@ -1,5 +1,5 @@
 // トップページ（home.html）が使う索引 data/home.json を作る。
-// 問題のファイル（全部で数MB）とシートの本体を読まずに、復習の数と×の残りを数えられるようにする。
+// 問題のファイル（全部で数MB）とシートの本体を読まずに、冊の終わりのページと、シートの空欄を数えられるようにする。
 // 正本は shaichi-ch1-2.html・data/q*.json・sheets.html。`npm run version:fix` が書き直し、`npm test` が一致を確かめる。
 import {readFileSync, writeFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -15,9 +15,7 @@ export function buildIndex() {
   const books = B.map((b) => {
     const q = JSON.parse(readFileSync(`data/q${b.no}.json`, 'utf8')).q;
     return {no: b.no, mark: b.mark, ab: b.ab, key: b.key, field: b.field, ...(b.kw ? {kw: 1} : {}),
-      end: Math.max(0, ...q.map((x) => +x.page || 0)),
-      // 出題セットの問題だけ：[id, ページ, 章, 選択式なら1, ⑪が従う冊]
-      q: q.filter((x) => !x.stock).map((x) => [x.id, x.page, x.ch, x.t === 'ox' ? 0 : 1, ...(x.sb ? [x.sb] : [])])};
+      end: Math.max(0, ...q.map((x) => +x.page || 0))};
   });
   const SHEETS = ev(cut(sh, 'const SHEETS={', '\n};'), 'SHEETS'), SB = ev(cut(sh, 'const BOOKS=[', '\n];'), 'BOOKS');
   const sheets = SB.flatMap((b) => b.items.filter(([k]) => SHEETS[k]).map(([k, n]) => {
