@@ -15,7 +15,7 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/shaichi-ch1-2.html",
+      "destination": "/home.html",
       "permanent": false
     }
   ]

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script>
+/* 配信は Vercel。GitHub Pages で開かれたら、同期コードを添えて転送する（ほかの画面と同じ） */
+(function(){
+  if(!/\.github\.io$/i.test(location.hostname)) return;
+  var c='';try{c=localStorage.getItem('sync_code')||''}catch(e){}
+  location.replace('https://delta-drill.vercel.app/'+(c?'?sync='+encodeURIComponent(c):''));
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>delta</title>
+<meta name="apple-mobile-web-app-title" content="delta">
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eceff4,#0b1220);--paper:light-dark(#ffffff,#141c2e);--ink:light-dark(#111827,#e5e9f2);
+--mute:light-dark(#5b6475,#9aa5ba);--line:light-dark(#cfd5df,#2b3650);--band:light-dark(#1f3a68,#2c5596);--pick:light-dark(#dfe8f6,#24385c);--pickl:light-dark(#1f3a68,#7fa3dc);--ng:light-dark(#c62828,#ff8a8a)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}
+.sync{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-left:auto}
+button,.btn{appearance:none;font:600 14px/1.35 inherit;font-family:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;cursor:pointer;text-decoration:none}
+button{min-height:36px;padding:0 12px}
+:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
+.warn{margin:10px 0 0;padding:10px 12px;border:1px solid var(--ng);border-radius:8px;background:var(--paper);font-size:14px}
+.exam{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:12px 0 14px}
+.exam b{font-size:40px;line-height:1.1}
+.exam small{color:var(--mute);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.two .card{margin:0}
+.two{margin-bottom:12px}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
+.big{font-size:30px;font-weight:700;line-height:1.15}
+.big small{font-size:15px;font-weight:500;color:var(--mute)}
+.meter{display:block;height:8px;border-radius:4px;background:var(--pick);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--pickl)}
+.today .meter{margin-top:8px}
+.times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.times div{display:flex;flex-direction:column}
+.times span{font-size:12px;color:var(--mute)}
+.times b{font-size:18px;line-height:1.4}
+.times small{font-size:11px;color:var(--mute)}
+.go{display:flex;flex-direction:column;gap:8px}
+.go .btn{display:flex;flex-direction:column;justify-content:center;padding:10px 14px;min-height:44px}
+.go .main{min-height:84px;background:var(--band);border-color:var(--band);color:#fff;font-size:20px;font-weight:700}
+.go .main small{font-size:13px;font-weight:500}
+.go .sub{align-items:center}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cols h3{font-size:14px;margin:0 0 6px}
+.cols .btn{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:6px 12px;margin-bottom:6px;font-weight:500}
+.cols .btn b{flex:none;white-space:nowrap}
+.cols .ng b{color:var(--ng)}
+.none{color:var(--mute);font-size:14px;margin:0}
+.read{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}
+.read div{display:grid;grid-template-columns:6em 1fr 6.5em;align-items:center;gap:8px;font-size:14px}
+.read b{text-align:right;font-weight:600}
+@media(max-width:700px){.cols{grid-template-columns:1fr;gap:10px}.read{grid-template-columns:1fr}}
+@media(max-width:480px){.times{grid-template-columns:1fr 1fr}.go .main{font-size:17px}.two{gap:8px}.card{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>delta</h1><div class="sync"><span id="st"></span><button type="button" id="code" hidden>同期コードを入れる</button></div></header>
+  <div class="warn" id="warn" role="status" hidden></div>
+  <div class="exam" id="exam"></div>
+  <div class="two today">
+    <section class="card"><h2>今日のドリル</h2><div class="big" id="dn"></div><span class="meter"><i id="dm"></i></span></section>
+    <section class="card"><h2>今日の sheet</h2><div class="big" id="sn"></div></section>
+  </div>
+  <section class="card"><h2>今日の学習時間</h2><div class="times" id="times"></div></section>
+  <div class="two">
+    <section class="card go"><h2>ドリル</h2><a class="btn main" id="dgo"></a><a class="btn sub" href="shaichi-ch1-2.html">問題集を選ぶ</a></section>
+    <section class="card go"><h2>sheet</h2><a class="btn main" id="sgo"></a><a class="btn sub" href="sheets.html">シートを選ぶ</a></section>
+  </div>
+  <section class="card"><h2>今日やるとよいもの</h2><div class="cols">
+    <div><h3>復習の多い問題集</h3><div id="rev"></div></div>
+    <div class="ng"><h3>×の残るシート</h3><div id="ng"></div></div>
+    <div><h3>しばらく解いていないシート</h3><div id="old"></div></div>
+  </div></section>
+  <section class="card"><h2>テキストの進み</h2><div class="read" id="read"></div></section>
+</main>
+<script>
+/* 試験日。公示（例年4月）が出たら日付を直し、sure を true にする */
+const EXAM={d:'2027-08-22',sure:false};
+/*CALC
+  数え方は、ドリル（shaichi-ch1-2.html）と sheet（sheets.html）に合わせる。ここは読むだけで、記録は書かない。
+  ドリルの復習の数・今日の数・時間・読んだページが本体と同じになることを、scripts/check-home.mjs が確かめる。 */
+const OLD_DAYS=7, SP_STALE=3*3600e3, PERFECT_GAP=7, IV=[0,0,1,3,7];
+const dayD=ms=>new Date((ms==null?Date.now():ms)-3*3600000);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(dayD());
+const dayOf=ms=>new Date(ms-3*3600e3).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});   // sheet の1日
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const js=s=>{try{return JSON.parse(s)||null}catch(e){return null}};
+const dayGap=ms=>{const f=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());return Math.round((f(dayD())-f(dayD(ms)))/86400000)};
+/* 冊の記録。手元とクラウドを、問題ごと・日付ごとに新しい方で合わせる */
+function recOf(b,cloud){
+  const l=js(ls(b.key))||{}, r=(cloud&&cloud[b.field])||{}, o={p:{...l.p},read:{...l.read},n:0,t:0};
+  for(const id in r.p||{}) if(!o.p[id]||(r.p[id].at||'')>(o.p[id].at||'')) o.p[id]=r.p[id];
+  for(const k in r.read||{}) if(r.read[k]&&typeof r.read[k].p==='number'&&(!o.read[k]||(r.read[k].at||0)>(o.read[k].at||0))) o.read[k]=r.read[k];
+  for(const s of [l,r]) if(s.day===today()){o.n=Math.max(o.n,s.n||0);o.t=Math.max(o.t,s.t||0)}
+  return o;
+}
+const readMax=r=>{let m=0;for(const k in (r&&r.read)||{})m=Math.max(m,(r.read[k]||{}).p||0);return m};
+/* 復習の期限が来た問題の数（ドリルの「復習優先出題」と同じ。範囲と種類の選びも、この端末のものを使う） */
+function dueCount(b,R){
+  const p=R[b.no].p, any=Object.keys(p).length>0, range=new Set(js(ls('range_'+b.no))||[]);
+  const on=[ls('type_off_ox')!=='1',ls('type_off_sen')!=='1'];
+  let n=0;
+  for(const [id,page,ch,t,sb] of b.q){
+    const r=p[id]; if(!r||!r.b||r.b===4||!on[t]) continue;
+    const no=sb||b.no, m=readMax(R[no]||R[b.no]);
+    if(m?page>m:!(no===b.no&&any)) continue;
+    if(range.size&&!range.has(ch)) continue;
+    const g=r.at?dayGap(new Date(r.at).getTime()):null; if(g===0) continue;
+    if(r.b>1){const d=new Date(r.at);d.setDate(d.getDate()+IV[r.b]);if(!(d<=new Date())) continue}
+    if(r.b===3&&(r.h||'').slice(-2)==='11'&&g!==null&&g<PERFECT_GAP) continue;
+    n++;
+  }
+  return n;
+}
+/* sheet の○×。手元とクラウドを、空欄ごとに新しい方で合わせる */
+function marksOf(cloud){
+  const M={}, add=src=>{for(const t in src||{}){const a=src[t];if(!a||typeof a!=='object')continue;for(const k in a){const r=a[k];if(!Array.isArray(r)||typeof r[0]!=='string')continue;const l=(M[t]||(M[t]={}))[k];if(!l||(r[1]||0)>l[1])M[t][k]=[r[0],r[1]||0]}}};
+  add(js(ls('sheetMarks')));
+  const f=(cloud&&cloud.delta_sheet)||{};for(const t in f)add({[t]:typeof f[t]==='string'?js(f[t]):f[t]});
+  return M;
+}
+function sheetStat(s,M){
+  const a=M[s.k]||{}, o={ok:0,ng:0,n:s.keys.length,last:0};
+  for(const k of s.keys){const r=a[k]; if(!r||!r[0]) continue; if(r[0].slice(-1)==='1')o.ok++;else o.ng++; o.last=Math.max(o.last,r[1])}
+  return o;
+}
+function sheetToday(M){let n=0;const d=dayOf(Date.now());for(const t in M)for(const k in M[t]){const r=M[t][k];if(r[0]&&dayOf(r[1])===d)n++}return n}
+function sheetSec(cloud){
+  const d=dayOf(Date.now()), lg=(cloud&&cloud.delta_sheet_log)||{}, me=ls('sheetDevice')||'';
+  let s=Math.max((js(ls('sheetLog'))||{})[d]||0,(lg[me]||{})[d]||0);
+  for(const k in lg) if(k!==me) s+=(lg[k]||{})[d]||0;
+  return s;
+}
+/* Studyplus。クラウドの studyplus:{at:読んだ時刻, days:{日付:分}}。min が null なら届いていない */
+function studyplus(cloud){
+  const s=(cloud&&cloud.studyplus)||{}, v=(s.days||{})[today()], at=+s.at||0, old=Date.now()-at>SP_STALE;
+  return {at,old,min:typeof v==='number'&&!(old&&v===0)?Math.floor(v):null};
+}
+/* 中断した出題。全部の冊のうち、いちばん新しいもの（12時間まで。ドリルと同じ） */
+function lastSession(books){
+  let best=null;
+  for(const b of [...books,{no:'all',mark:'',ab:'全体',key:'dd_drill_all_v1'}]){
+    const d=js(ls(b.key+'_session')); if(!d||!Array.isArray(d.ids)||typeof d.idx!=='number'||Date.now()-(d.at||0)>12*3600e3) continue;
+    const left=d.ids.length-(d.done?d.idx+1:d.idx);
+    if(left>0&&(!best||d.at>best.at)) best={b,left,at:d.at};
+  }
+  return best;
+}
+/*/CALC*/
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hm=m=>m<60?m+'分':Math.floor(m/60)+'時間'+(m%60?m%60+'分':'');
+const clock=ms=>{const d=new Date(ms),t=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');return ymd(dayD(ms))===today()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t};
+const APP='shaichi-ch1-2.html', SHEET='sheets.html';
+let I=null, cloud=null;
+function render(){
+  const e=EXAM.d.split('-').map(Number), n=dayD(), left=Math.round((new Date(e[0],e[1]-1,e[2])-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/86400000);
+  $('exam').innerHTML=left>=0?`<span>試験まで</span><b>${left}日</b><small>${e[0]}年${e[1]}月${e[2]}日${EXAM.sure?'':'（見込み）'}</small>`:'';
+  if(!I) return;
+  const R={};I.books.forEach(b=>R[b.no]=recOf(b,cloud));
+  const M=marksOf(cloud), sum=k=>I.books.reduce((a,b)=>a+R[b.no][k],0), dn=sum('n');
+  $('dn').innerHTML=`${dn}<small> / ${I.goal}問</small>`;
+  $('dm').style.width=Math.min(100,dn/I.goal*100)+'%';
+  $('sn').innerHTML=`${sheetToday(M)}<small> 空欄</small>`;
+  const a=Math.floor(sum('t')/60), b=Math.floor(sheetSec(cloud)/60), sp=studyplus(cloud);
+  const cell=(t,v,s)=>`<div><span>${t}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+  $('times').innerHTML=cell('合計',hm(a+b+(sp.min||0)),sp.min===null?'Studyplus を除く':'')+cell('ドリル',hm(a))+cell('sheet',hm(b))
+    +cell('Studyplus',sp.min===null?'―':hm(sp.min),!sp.at?'届いていません':sp.min===null?`${clock(sp.at)} から届いていません`:`${clock(sp.at)} 時点${sp.old?'（その後は届いていません）':''}`);
+  const se=lastSession(I.books), name=b=>b.mark+b.ab;
+  if(se){$('dgo').href=`${APP}?b=${se.b.no}&go=resume`;$('dgo').innerHTML=`続きから<small>${name(se.b)}　残り${se.left}問</small>`}
+  else{const no=ls('drill_book'), b=I.books.find(x=>x.no===no)||(no==='all'?{no:'all',mark:'',ab:'全体'}:I.books.find(x=>x.no==='10'));
+    $('dgo').href=`${APP}?b=${b.no}&go=auto`;$('dgo').innerHTML=`おまかせ出題<small>${name(b)}</small>`}
+  const S=I.sheets.map(s=>({s,...sheetStat(s,M)})), url=x=>`${SHEET}?t=${x.s.k}`;
+  const la=S.filter(x=>x.last).sort((x,y)=>y.last-x.last)[0];
+  $('sgo').href=la?url(la):SHEET;
+  $('sgo').innerHTML=la?`続きから<small>${esc(la.s.mark+' '+la.s.n)}　${la.ok}/${la.n}</small>`:'はじめる';
+  const row=(h,t,v)=>`<a class="btn" href="${h}"><span>${esc(t)}</span><b>${v}</b></a>`, none='<p class="none">ありません</p>';
+  $('rev').innerHTML=I.books.map(b=>({b,n:dueCount(b,R)})).filter(x=>x.n).sort((x,y)=>y.n-x.n).slice(0,3).map(x=>row(`${APP}?b=${x.b.no}&go=review`,name(x.b),x.n+'問')).join('')||none;
+  const ng=S.filter(x=>x.ng).sort((x,y)=>y.ng-x.ng||x.last-y.last).slice(0,3);
+  $('ng').innerHTML=ng.map(x=>row(url(x),x.s.mark+' '+x.s.n,'×'+x.ng)).join('')||none;
+  /* 前に解いてから日がたった順。足りなければ、読み終えた範囲でまだ解いていないシート */
+  const old=S.filter(x=>!ng.includes(x)&&x.last&&dayGap(x.last)>=OLD_DAYS).sort((x,y)=>x.last-y.last);
+  const yet=S.filter(x=>!x.last&&x.s.p&&R[x.s.b]&&readMax(R[x.s.b])>=x.s.p);
+  $('old').innerHTML=[...old,...yet].slice(0,3).map(x=>row(url(x),x.s.mark+' '+x.s.n,x.last?dayGap(x.last)+'日前':'まだ')).join('')||none;
+  $('read').innerHTML=I.books.filter(b=>!b.kw).map(b=>{const m=readMax(R[b.no]), end=m&&m>=b.end;
+    return `<div><span>${name(b)}</span><span class="meter"><i style="width:${Math.min(100,m/b.end*100)}%"></i></span><b>${end?'読了':m?'p.'+m:'―'}</b></div>`}).join('');
+}
+/* ---- 同期（読むだけ）---- */
+const FBCFG={apiKey:"AIzaSyAdU1F-JtSC4j-wvqbaUJGTIosW6mOkEck",authDomain:"sharoushi-quiz-73790.firebaseapp.com",projectId:"sharoushi-quiz-73790",storageBucket:"sharoushi-quiz-73790.firebasestorage.app",messagingSenderId:"859893882829",appId:"1:859893882829:web:b2d05225c3c7acf6612e84"};
+const code=()=>ls('sync_code')||'';
+let ready=false, unsub=null, loading=false;
+const st=(t,w)=>{$('st').textContent=t;$('warn').hidden=!w;$('warn').textContent=w||''};
+const ONLY='この端末の記録だけを表示しています。';
+function connect(){
+  if(unsub){unsub();unsub=null} cloud=null;
+  const c=code();$('code').hidden=!!c;
+  if(!c){st('','同期コードが入っていません。'+ONLY);render();return}
+  st('接続中…');
+  if(!ready){load();return}
+  unsub=firebase.firestore().collection('sync').doc(c).onSnapshot(s=>{
+    cloud=(s.exists&&s.data())||{};st('同期中');render();
+  },()=>st('','同期できません。'+ONLY));
+}
+async function load(){
+  if(loading) return; loading=true;
+  const late=setTimeout(()=>{if(!cloud)st('','同期につながりません。'+ONLY)},15000);
+  try{
+    for(const n of ['app','auth','firestore'])await new Promise((ok,ng)=>{const x=document.createElement('script');x.src='https://www.gstatic.com/firebasejs/10.12.5/firebase-'+n+'-compat.js';x.onload=ok;x.onerror=ng;document.head.append(x)});
+    firebase.initializeApp(FBCFG);
+    await firebase.auth().signInAnonymously();
+    ready=true;connect();
+  }catch(e){clearTimeout(late);loading=false;st('','同期できません。'+ONLY)}
+}
+$('code').addEventListener('click',()=>{const c=(prompt('アプリと同じ同期コードを入れてください')||'').trim();if(!c)return;try{localStorage.setItem('sync_code',c)}catch(e){}connect()});
+/* ホーム画面のリンクに付いた設定を受け取る（ドリルの adoptCodeFromURL と同じ。手元の設定は黙って替えない） */
+{const q=new URLSearchParams(location.search), set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, c=q.get('sync');
+ if(c&&c!==code()&&(!code()||confirm('同期コードを、リンクに含まれているものに切り替えますか？')))set('sync_code',c);
+ for(const [p,k] of [['ov','obsidian_vault'],['of','obsidian_folder'],['om','obsidian_mode']])if(q.get(p)&&!ls(k))set(k,q.get(p))}
+render();
+fetch('data/home.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{I=d;render()}).catch(()=>{$('warn').hidden=false;$('warn').textContent='読み込めませんでした。通信を確かめて、開き直してください。'});
+connect();
+/* ドリルや sheet から戻ったとき・日付が変わったときに数え直す */
+addEventListener('pageshow',e=>{if(e.persisted)render()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')render()});
+setInterval(()=>{if(document.visibilityState==='visible')render()},60000);
+</script>
+</body>
+</html>
