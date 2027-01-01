@@ -39,7 +39,7 @@ h1 span{font-size:17px;color:var(--mute)}
 .row:first-child{border-top:0}
 .row:focus-visible,.sub a:focus-visible{outline-offset:-4px}
 .n{flex:none;width:31px;height:31px;border-radius:50%;border:2px solid var(--ring);display:grid;place-items:center;font-weight:700;font-size:14px;line-height:1;color:var(--mute)}
-.m{flex:1}.t,.s{display:block}
+.m{flex:1;min-width:0}.t,.s{display:block}.s.one{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.s+.s{margin-top:0}
 .t{font-size:16px;font-weight:700}
 .s{font-size:13px;color:var(--mute);margin-top:2px;line-height:1.45}
 .bar{display:block;height:6px;border-radius:3px;background:var(--track);margin-top:8px;overflow:hidden}
@@ -125,32 +125,38 @@ function marksOf(cloud){
   const f=(cloud&&cloud.delta_sheet)||{};for(const t in f)add({[t]:typeof f[t]==='string'?js(f[t]):f[t]});
   return M;
 }
-/* 今日のシートの選び方（2027-01-01 木下氏）。
-   one：今日の sheet。今日の初めの状態で決めるので、今日なにを解いても替わらない。読み終えたのにまだ解いていないシートが先、次に最後に解いた日が古い順。
-        対象は、読み終えた節の空欄と、前に解いたことのある空欄。
-   ng：昨日の終わりに×だった空欄（keys）。今日○×を付けても keys は減らない。n はまだ今日解いていない数。
+/* 今日のシートの選び方（2027-01-01 木下氏）。どれも今日の初めの状態で決めるので、今日なにを解いても替わらない。
+   two：今日の sheet。ORDER の冊の順・シートの一覧の順に、START からの一回りで済んでいないものを2枚。足りない分は、最後に解いた日が古い順に足す。
+        済み＝対象の空欄が全部、START 以後に○×を付けてある（○か×かは問わない）。対象は、読み終えた節の空欄と、前に解いたことのある空欄（横断はページが無いので全部）。
+        keys はまだ○×を付けていない空欄と、持ち越しの×。
+   ng：持ち越しの×。START 以後に付いて、昨日の終わりに×のままの空欄。今日○×を付けても keys は減らない。n はまだ今日解いていない数。
    range：今日読んだページに重なる節の空欄。読み終えた節を選び、まだ1つも無い間は途中の節を出す。一度出した節は、同じ日に先へ読み進めても外さない。
-   left は、今日まだ○×を付けていない空欄の数。 */
+   two に入れた空欄は、ng と range から外す。left は、今日まだ○×を付けていない空欄の数。 */
+const START='2027-01-01', PER_DAY=2;   // 一回りの始まりの日と、1日の枚数
+const ORDER=['⑦','⑥','⑤','④','③','②','①','横断','⑧','⑨','⑩'];   // 冊の順。横断からは仮の順
 function plan(R,M){
-  const d0=dayOf(Date.now()), d1=dayOf(Date.now()-864e5), now=r=>!!r&&!!r[0]&&dayOf(r[1])===d0;
-  const was=r=>!r||!r[0]?0:!now(r)?r[1]:r[3]||(r[0].length>1?r[1]:0);   // 前の日までに最後に解いた時刻
-  const ngY=r=>!!r&&!!r[0]&&(now(r)?r[2]==='0'&&!!r[3]&&dayOf(r[3])===d1:r[0].slice(-1)==='0'&&dayOf(r[1])===d1);
+  const d0=dayOf(Date.now()), now=r=>!!r&&!!r[0]&&dayOf(r[1])===d0;
+  const was=r=>!r||!r[0]?0:now(r)?r[3]||0:r[1];   // 前の日までに最後に解いた時刻
+  const since=r=>!!was(r)&&dayOf(was(r))>=START;
+  const carry=r=>since(r)&&(now(r)?r[2]:r[0].slice(-1))==='0';
   const pg={};for(const no in R){const rd=R[no].read,t=(rd[today()]||{}).p||0;let m=0;for(const k in rd)if(k<today())m=Math.max(m,(rd[k]||{}).p||0);pg[no]={m,t}}
-  const ng=[], range=[]; let one=null;
+  const can=[], out={ng:[],range:[]};
+  const st=(s,keys)=>({s,keys,left:keys.filter(k=>!now((M[s.k]||{})[k])).length});
   I.sheets.forEach(s=>{
     const a=M[s.k]||{}, g=pg[s.b], m=g?g.m:0, t=g?g.t:0, hit=(c,t)=>c.pp.some(([f,e])=>e>m&&f<=t);
     let i=0; const secs=s.sec.map(c=>({keys:s.keys.slice(i,i+=c[0]),pp:c.slice(1),end:Math.max(0,...c.slice(1).map(x=>x[1]))}));
-    const st=keys=>{const left=keys.filter(k=>!now(a[k])).length;return {s,keys,left,done:!left,begun:left<keys.length}};
-    const y=s.keys.filter(k=>ngY(a[k])); if(y.length) ng.push({s,keys:y,n:st(y).left});
+    out.ng.push([s,s.keys.filter(k=>carry(a[k]))]);
     const last=Math.max(0,...s.keys.map(k=>was(a[k])));
-    if(last||m&&Math.max(...secs.map(c=>c.end))<=m){
-      if(!one||last<one.last) one={last,...st(secs.flatMap(c=>c.keys.filter(k=>!m||c.end<=m||was(a[k]))))};
-    }
+    if(last||m&&Math.max(...secs.map(c=>c.end))<=m||!s.b&&can.length) can.push({s,last,keys:secs.flatMap(c=>c.keys.filter(k=>!m||c.end<=m||was(a[k])))});
     const h=t>m?secs.filter(c=>c.keys.length&&hit(c,t)):[], ends=h.filter(c=>c.end<=t).map(c=>c.end), lim=ends.length?Math.min(...ends)-1:t;
-    const r=h.filter(c=>c.end<=t||hit(c,lim)).flatMap(c=>c.keys); if(r.length) range.push(st(r));
+    out.range.push([s,h.filter(c=>c.end<=t||hit(c,lim)).flatMap(c=>c.keys)]);
   });
-  ng.sort((x,y)=>y.n-x.n);
-  return {ng,one,range,read:Object.values(pg).some(g=>g.t)};
+  const todoOf=o=>o.keys.filter(k=>!since((M[o.s.k]||{})[k])), open=o=>todoOf(o).length>0;
+  const yet=ORDER.flatMap(b=>can.filter(o=>o.s.mark===b&&open(o))), old=can.filter(o=>!open(o)).sort((x,y)=>x.last-y.last);
+  const two=[...yet,...old].slice(0,PER_DAY).map(o=>st(o.s,open(o)?o.keys.filter(k=>!since((M[o.s.k]||{})[k])||carry(M[o.s.k][k])):o.keys));
+  const rest=([s,keys])=>{const o=two.find(x=>x.s===s);return st(s,o?keys.filter(k=>!o.keys.includes(k)):keys)};
+  const ng=out.ng.map(rest).filter(x=>x.keys.length).sort((x,y)=>y.left-x.left), range=out.range.map(rest).filter(x=>x.keys.length);
+  return {two,ng,range,read:Object.values(pg).some(g=>g.t)};
 }
 /* テキスト。最後に記録した冊を、読んでいる冊とみる。読み終えていれば次の番号の冊へ移る（アプリにまだ無い冊なら null）。
    目標は平日と休みの日で変え、残りのページ（次の冊の分を含む）がそれより少なければ、残りのページ数にする。 */
@@ -169,11 +175,12 @@ function reading(R){
   return {...at(d=>d<=T),now,goal:Math.min(base,rest)};
 }
 /* 今日やること。上から順に1行ずつ。行を入れ替えるときは、この並びの関数を替える。
-   t 題・s 添え書き・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート */
+   t 題・s 添え書き（並びなら1行ずつ）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート */
 const sheetUrl=(s,ng)=>`${SHEET}?t=${s.k}${ng?'&ng=1':''}`, sheetName=s=>s.mark+' '+s.n, bookName=b=>b.mark+b.ab;
 const ROWS=[
   function sheet({P}){
-    const o=P.one; return o?{t:'今日の sheet',s:sheetName(o.s),v:o.done?'完':'未',done:o.done,href:sheetUrl(o.s)}:{t:'今日の sheet',s:'',v:'なし',done:true,href:SHEET};
+    const L=P.two.filter(o=>o.left).map(o=>({name:sheetName(o.s),left:o.left,href:sheetUrl(o.s)}));
+    return {t:'今日の sheet',s:L.map(x=>x.name),now:P.two.length-L.length,goal:P.two.length,unit:'枚',done:!L.length,href:L.length?L[0].href:SHEET,list:L.length>1?L:null};
   },
   function drill({R}){
     const now=I.books.reduce((a,b)=>a+R[b.no].n,0), se=lastSession(I.books), no=ls('drill_book');
@@ -194,7 +201,7 @@ const ROWS=[
     }
     const wait=!P.read&&T.goal>0;   // 今日のページを入れるまでは、範囲が決まらない
     const r={t:'今日の復習',now,goal,unit:'空欄',done:!list.length&&!wait,list:list.length>1?list:null};
-    r.s=list.length>1?`残り ${list.length}枚`:list.length?list[0].name+(list[0].ng?'　昨日の×':''):wait?'今日のページを入れると出ます':'';
+    r.s=list.length>1?`残り ${list.length}枚`:list.length?list[0].name+(list[0].ng?'　×'+list[0].left:''):wait?'今日のページを入れると出ます':'';
     r.href=list.length?list[0].href:wait?ROWS[2]({T}).href:SHEET;
     if(!goal&&wait) r.v='未';
     return r;
@@ -242,7 +249,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hm=m=>m<60?m+'分':Math.floor(m/60)+'時間'+(m%60?m%60+'分':'');
 const clock=ms=>{const d=new Date(ms),t=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');return ymd(dayD(ms))===today()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t};
-let I=null, cloud=null, pick='', open=false, drawn={};
+let I=null, cloud=null, pick='', open={}, drawn={};
 const put=(id,h)=>{if(drawn[id]!==h){drawn[id]=h;$(id).innerHTML=h}};
 /* 7日間の棒。押すと、その日の合計と内訳を出す（もう一度押すと戻る） */
 function drawWeek(W,sp){
@@ -259,15 +266,15 @@ function drawWeek(W,sp){
 }
 function drawRows(D){
   const pct=r=>Math.min(100,r.now/r.goal*100);
-  const body=(r,i)=>`<span class="n">${r.done?'✓':i+1}</span><span class="m"><span class="t">${r.t}</span>${r.s?`<span class="s">${esc(r.s)}</span>`:''}${r.v||r.done?'':`<span class="bar"><i style="width:${pct(r)}%"></i></span>`}</span>`
+  const body=(r,i)=>`<span class="n">${r.done?'✓':i+1}</span><span class="m"><span class="t">${r.t}</span>${[].concat(r.s).filter(Boolean).map((x,_,a)=>`<span class="s${a.length>1?' one':''}">${esc(x)}</span>`).join('')}${r.v||r.done?'':`<span class="bar"><i style="width:${pct(r)}%"></i></span>`}</span>`
     +`<span class="v">${r.v?`<b class="w">${r.v}</b>`:r.done?`<b>完</b><span>${r.now}${r.unit}</span>`:`<b>${r.now}</b><span>/ ${r.goal}${r.unit}</span>`}</span>`;
-  const f=document.activeElement&&document.activeElement.id==='more';
+  const f=document.activeElement&&document.activeElement.dataset.i;
   put('list',D.rows.map((r,i)=>{
     const c=`class="row${r.done?' done':i===D.next?' next':''}"`;
-    return r.list?`<button type="button" id="more" ${c} aria-expanded="${open}">${body(r,i)}</button>`
-      +(open?`<div class="sub">${r.list.map(x=>`<a href="${x.href}"><span>${esc(x.name)}</span><b${x.ng?' class="x"':''}>${x.ng?'×':'残り'}${x.left}</b></a>`).join('')}</div>`:'')
+    return r.list?`<button type="button" data-i="${i}" ${c} aria-expanded="${!!open[i]}">${body(r,i)}</button>`
+      +(open[i]?`<div class="sub">${r.list.map(x=>`<a href="${x.href}"><span>${esc(x.name)}</span><b${x.ng?' class="x"':''}>${x.ng?'×':'残り'}${x.left}</b></a>`).join('')}</div>`:'')
       :`<a ${c} href="${r.href}">${body(r,i)}</a>`}).join(''));
-  if(f&&$('more')) $('more').focus();
+  if(f){const e=$('list').querySelector(`[data-i="${f}"]`);if(e)e.focus()}
   $('cnt').textContent=state||`${D.done} / ${D.rows.length}`;
 }
 /* 読み終えた冊は、続く番号を「①〜⑥」とまとめる */
@@ -315,7 +322,7 @@ async function load(){
     ready=true;connect();
   }catch(e){clearTimeout(late);loading=false;st('','同期できません。'+ONLY)}
 }
-$('list').addEventListener('click',e=>{if(e.target.closest('#more')){open=!open;render()}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){open[b.dataset.i]=!open[b.dataset.i];render()}});
 $('bars').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick=pick===b.dataset.d?'':b.dataset.d;render()});
 $('code').addEventListener('click',()=>{const c=(prompt('アプリと同じ同期コードを入れてください')||'').trim();if(!c)return;try{localStorage.setItem('sync_code',c)}catch(e){}connect()});
 /* ホーム画面のリンクに付いた設定を受け取る（ドリルの adoptCodeFromURL と同じ。手元の設定は黙って替えない） */
