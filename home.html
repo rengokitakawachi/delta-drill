@@ -35,29 +35,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 h1{font-size:25px;line-height:1.4;margin:16px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
 h1 span{font-size:17px;color:var(--mute)}
 .list{background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px #0002}
-.row{display:flex;gap:14px;align-items:center;width:100%;padding:13px 16px;border-top:1px solid var(--line);text-align:left}
+.row{display:flex;gap:12px;align-items:center;width:100%;min-height:44px;padding:4px 16px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
 .row:first-child{border-top:0}
 .row:focus-visible,.sub a:focus-visible{outline-offset:-4px}
-.n{flex:none;width:31px;height:31px;border-radius:50%;border:2px solid var(--ring);display:grid;place-items:center;font-weight:700;font-size:14px;line-height:1;color:var(--mute)}
-.m{flex:1;min-width:0}.t,.s{display:block}.s.one{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.s+.s{margin-top:0}
-.t{font-size:16px;font-weight:700}
-.s{font-size:13px;color:var(--mute);margin-top:2px;line-height:1.45}
-.bar{display:block;height:6px;border-radius:3px;background:var(--track);margin-top:8px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--fill);border-radius:3px}
-.v{flex:none;text-align:right;min-width:74px}
-.v b{font-size:24px;display:block;line-height:1.1}
-.v span{font-size:12px;color:var(--mute)}
-.v .w{font-size:19px}
+.n{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--ring);display:grid;place-items:center;font-weight:700;font-size:13px;line-height:1;color:var(--mute)}
+.t{flex:1;font-size:16px;font-weight:700}
+.v{flex:none;font-size:13px;color:var(--mute)}
+.v b{font-size:20px;line-height:1.2;color:var(--ink)}
+.v .w{font-size:17px}
 .done .n{background:var(--okbg);border-color:var(--okbg);color:#fff}
 .done .t{color:var(--mute)}
-.done .v b{color:var(--ok);font-size:19px}
-.next{background:var(--next);color:#fff;padding:17px 16px}
+.done .v b{color:var(--ok)}
+.next{background:var(--next);color:#fff}
 .next .n{background:#fff;color:#173f5f;border-color:#fff}
-.next .s,.next .v span{color:var(--nexts)}
-.next .bar{background:#ffffff3a}.next .bar i{background:#fff}
-.next .t{font-size:18px}
+.next .v{color:var(--nexts)}.next .v b{color:#fff}
 .sub{border-top:1px solid var(--line)}
-.sub a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 16px 6px 61px;border-top:1px solid var(--line);font-size:15px}
+.sub a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 16px 6px 54px;border-top:1px solid var(--line);font-size:15px}
 .sub a:first-child{border-top:0}
 .sub b{flex:none;font-size:14px}.sub .x{color:var(--ng)}
 section{margin-top:28px}
@@ -74,10 +67,12 @@ h2{font-size:15px}
 .c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}
 .lg{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12px;color:var(--mute);margin-top:8px;min-height:38px;align-content:flex-start}
 .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
-#text .bar{height:8px;border-radius:4px;margin-top:10px}#text .bar i{border-radius:4px}
+.bar{display:block;height:8px;border-radius:4px;background:var(--track);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fill);border-radius:4px}
 .nav{display:flex;gap:10px;margin-top:28px}
 .nav a{flex:1;display:grid;place-items:center;min-height:48px;background:var(--paper);border:1px solid var(--edge);border-radius:12px;font-weight:700;font-size:14px}
-@media(min-width:700px){main{padding:calc(36px + env(safe-area-inset-top)) 48px 40px}.row{padding:15px 24px;gap:20px}.next{padding:17px 24px}.t{font-size:18px}.s{font-size:14px}.sub a{padding:6px 24px 6px 75px}.bars button{font-size:13px}.lg{min-height:20px}}
+@media(max-width:359px){.row{padding:4px 10px;gap:8px}.v{font-size:12px}.v b{font-size:18px}.sub a{padding:6px 10px 6px 44px}}
+@media(min-width:700px){main{padding:calc(36px + env(safe-area-inset-top)) 48px 40px}.row{padding:4px 24px;gap:16px}.sub a{padding:6px 24px 6px 66px}.bars button{font-size:13px}.lg{min-height:20px}}
 </style>
 </head>
 <body>
@@ -175,7 +170,7 @@ function reading(R){
   return {...at(d=>d<=T),now,goal:Math.min(base,rest)};
 }
 /* 今日やること。上から順に1行ずつ。行を入れ替えるときは、この並びの関数を替える。
-   t 題・s 添え書き（並びなら1行ずつ）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート */
+   t 題・s 添え書き（画面には出さず、読み上げに使う）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート */
 const sheetUrl=(s,ng)=>`${SHEET}?t=${s.k}${ng?'&ng=1':''}`, sheetName=s=>s.mark+' '+s.n, bookName=b=>b.mark+b.ab;
 const ROWS=[
   function sheet({P}){
@@ -265,12 +260,12 @@ function drawWeek(W,sp){
   if(f){const e=$('bars').querySelector(`[data-d="${f}"]`);if(e)e.focus()}
 }
 function drawRows(D){
-  const pct=r=>Math.min(100,r.now/r.goal*100);
-  const body=(r,i)=>`<span class="n">${r.done?'✓':i+1}</span><span class="m"><span class="t">${r.t}</span>${[].concat(r.s).filter(Boolean).map((x,_,a)=>`<span class="s${a.length>1?' one':''}">${esc(x)}</span>`).join('')}${r.v||r.done?'':`<span class="bar"><i style="width:${pct(r)}%"></i></span>`}</span>`
-    +`<span class="v">${r.v?`<b class="w">${r.v}</b>`:r.done?`<b>完</b><span>${r.now}${r.unit}</span>`:`<b>${r.now}</b><span>/ ${r.goal}${r.unit}</span>`}</span>`;
+  const body=(r,i)=>`<span class="n">${r.done?'✓':i+1}</span><span class="t">${r.t}</span>`
+    +`<span class="v">${r.v?`<b class="w">${r.v}</b>`:r.done?`${r.now}${r.unit} <b class="w">完</b>`:`<b>${r.now}</b> / ${r.goal}${r.unit}`}</span>`;
+  const label=r=>[r.t,r.v||(r.done?'完、'+r.now+r.unit:`${r.goal}${r.unit}のうち${r.now}${r.unit}`)].concat(r.s).filter(Boolean).join('、');
   const f=document.activeElement&&document.activeElement.dataset.i;
   put('list',D.rows.map((r,i)=>{
-    const c=`class="row${r.done?' done':i===D.next?' next':''}"`;
+    const c=`class="row${r.done?' done':i===D.next?' next':''}" aria-label="${esc(label(r))}"`;
     return r.list?`<button type="button" data-i="${i}" ${c} aria-expanded="${!!open[i]}">${body(r,i)}</button>`
       +(open[i]?`<div class="sub">${r.list.map(x=>`<a href="${x.href}"><span>${esc(x.name)}</span><b${x.ng?' class="x"':''}>${x.ng?'×':'残り'}${x.left}</b></a>`).join('')}</div>`:'')
       :`<a ${c} href="${r.href}">${body(r,i)}</a>`}).join(''));
