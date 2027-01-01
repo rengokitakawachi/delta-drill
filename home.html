@@ -17,7 +17,8 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#eceff4,#0b1220);--paper:light-dark(#ffffff,#141c2e);--ink:light-dark(#111827,#e5e9f2);
---mute:light-dark(#5b6475,#9aa5ba);--line:light-dark(#cfd5df,#2b3650);--band:light-dark(#1f3a68,#2c5596);--pick:light-dark(#dfe8f6,#24385c);--pickl:light-dark(#1f3a68,#7fa3dc);--ng:light-dark(#c62828,#ff8a8a)}
+--mute:light-dark(#5b6475,#9aa5ba);--line:light-dark(#cfd5df,#2b3650);--band:light-dark(#1f3a68,#2c5596);--pick:light-dark(#dfe8f6,#24385c);--pickl:light-dark(#1f3a68,#7fa3dc);--ng:light-dark(#c62828,#ff8a8a);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
@@ -47,6 +48,23 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
 .times span{font-size:12px;color:var(--mute)}
 .times b{font-size:18px;line-height:1.4}
 .times small{font-size:11px;color:var(--mute)}
+.c1{background:var(--s1)}
+.c2{background:repeating-linear-gradient(135deg,var(--s2) 0 4px,var(--paper) 4px 5.5px)}
+.c3{background:radial-gradient(circle,var(--paper) 1.1px,transparent 1.4px) 0 0/6px 6px var(--s3)}
+.times i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.week{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.week p{margin:6px 0 0;font-size:13px;min-height:20px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr)}
+.bars button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0;padding:4px 0 2px;border:0;border-radius:6px;background:none;font-size:12px;font-weight:500;line-height:1.25}
+.bars button[aria-pressed=true]{background:var(--pick)}
+.bars .v{display:flex;flex-wrap:wrap;justify-content:center;font-weight:600;margin-bottom:3px}
+.bars .v span{white-space:nowrap}
+.bars .p{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;width:100%;height:80px;border-bottom:1px solid var(--mute)}
+.bars .p i{display:block;flex:none;width:min(60%,30px);border-top:2px solid var(--paper);background-clip:padding-box;min-height:4px}
+.bars .p i:first-child{border-radius:5px 5px 0 0}
+.bars button[aria-pressed=true] .p i{border-top-color:var(--pick)}
+.bars .d{display:flex;justify-content:center;gap:0 4px;color:var(--mute);margin-top:3px}
+.bars button:last-child .d{color:var(--ink);font-weight:700}
 .go{display:flex;flex-direction:column;gap:8px}
 .go .btn{display:flex;flex-direction:column;justify-content:center;padding:10px 14px;min-height:44px}
 .go .main{min-height:84px;background:var(--band);border-color:var(--band);color:#fff;font-size:20px;font-weight:700}
@@ -62,7 +80,7 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
 .read div{display:grid;grid-template-columns:6em 1fr 6.5em;align-items:center;gap:8px;font-size:14px}
 .read b{text-align:right;font-weight:600}
 @media(max-width:700px){.cols{grid-template-columns:1fr;gap:10px}.read{grid-template-columns:1fr}}
-@media(max-width:480px){.times{grid-template-columns:1fr 1fr}.go .main{font-size:17px}.two{gap:8px}.card{padding:12px}}
+@media(max-width:480px){.bars .d{flex-direction:column}.bars .p{height:60px}.bars button{font-size:11px}.times{grid-template-columns:1fr 1fr}.go .main{font-size:17px}.two{gap:8px}.card{padding:12px}}
 </style>
 </head>
 <body>
@@ -74,15 +92,15 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
     <section class="card"><h2>今日のドリル</h2><div class="big" id="dn"></div><span class="meter"><i id="dm"></i></span></section>
     <section class="card"><h2>今日の sheet</h2><div class="big" id="sn"></div></section>
   </div>
-  <section class="card"><h2>今日の学習時間</h2><div class="times" id="times"></div></section>
+  <section class="card"><h2>今日の学習時間</h2><div class="times" id="times"></div><div class="week"><div class="bars" id="bars"></div><p id="wk" aria-live="polite"></p></div></section>
   <div class="two">
     <section class="card go"><h2>ドリル</h2><a class="btn main" id="dgo"></a><a class="btn sub" href="shaichi-ch1-2.html">問題集を選ぶ</a></section>
     <section class="card go"><h2>sheet</h2><a class="btn main" id="sgo"></a><a class="btn sub" href="sheets.html">シートを選ぶ</a></section>
   </div>
   <section class="card"><h2>今日やるとよいもの</h2><div class="cols">
     <div><h3>復習の多い問題集</h3><div id="rev"></div></div>
-    <div class="ng"><h3>×の残るシート</h3><div id="ng"></div></div>
-    <div><h3>しばらく解いていないシート</h3><div id="old"></div></div>
+    <div class="ng"><h3>昨日の×</h3><div id="ng"></div></div>
+    <div><h3>今日の1枚</h3><div id="one"></div><h3 style="margin-top:16px">今日学習した範囲</h3><div id="range"></div></div>
   </div></section>
   <section class="card"><h2>テキストの進み</h2><div class="read" id="read"></div></section>
 </main>
@@ -92,7 +110,7 @@ const EXAM={d:'2027-08-22',sure:false};
 /*CALC
   数え方は、ドリル（shaichi-ch1-2.html）と sheet（sheets.html）に合わせる。ここは読むだけで、記録は書かない。
   ドリルの復習の数・今日の数・時間・読んだページが本体と同じになることを、scripts/check-home.mjs が確かめる。 */
-const OLD_DAYS=7, SP_STALE=3*3600e3, PERFECT_GAP=7, IV=[0,0,1,3,7];
+const SP_STALE=3*3600e3, PERFECT_GAP=7, IV=[0,0,1,3,7];
 const dayD=ms=>new Date((ms==null?Date.now():ms)-3*3600000);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(dayD());
@@ -102,9 +120,12 @@ const js=s=>{try{return JSON.parse(s)||null}catch(e){return null}};
 const dayGap=ms=>{const f=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());return Math.round((f(dayD())-f(dayD(ms)))/86400000)};
 /* 冊の記録。手元とクラウドを、問題ごと・日付ごとに新しい方で合わせる */
 function recOf(b,cloud){
-  const l=js(ls(b.key))||{}, r=(cloud&&cloud[b.field])||{}, o={p:{...l.p},read:{...l.read},n:0,t:0};
+  const l=js(ls(b.key))||{}, r=(cloud&&cloud[b.field])||{}, o={p:{...l.p},read:{...l.read},log:{...l.log},n:0,t:0};
   for(const id in r.p||{}) if(!o.p[id]||(r.p[id].at||'')>(o.p[id].at||'')) o.p[id]=r.p[id];
   for(const k in r.read||{}) if(r.read[k]&&typeof r.read[k].p==='number'&&(!o.read[k]||(r.read[k].at||0)>(o.read[k].at||0))) o.read[k]=r.read[k];
+  /* 日ごとの時間は大きい方。手元が前の日のままなら、その日の分を確定させてから合わせる */
+  if(l.day&&l.day!==today()&&l.n>0) o.log[l.day]=Math.max(o.log[l.day]||0,l.t||0);
+  for(const d in r.log||{}) o.log[d]=Math.max(o.log[d]||0,r.log[d]||0);
   for(const s of [l,r]) if(s.day===today()){o.n=Math.max(o.n,s.n||0);o.t=Math.max(o.t,s.t||0)}
   return o;
 }
@@ -128,7 +149,7 @@ function dueCount(b,R){
 }
 /* sheet の○×。手元とクラウドを、空欄ごとに新しい方で合わせる */
 function marksOf(cloud){
-  const M={}, add=src=>{for(const t in src||{}){const a=src[t];if(!a||typeof a!=='object')continue;for(const k in a){const r=a[k];if(!Array.isArray(r)||typeof r[0]!=='string')continue;const l=(M[t]||(M[t]={}))[k];if(!l||(r[1]||0)>l[1])M[t][k]=[r[0],r[1]||0]}}};
+  const M={}, add=src=>{for(const t in src||{}){const a=src[t];if(!a||typeof a!=='object')continue;for(const k in a){const r=a[k];if(!Array.isArray(r)||typeof r[0]!=='string')continue;const l=(M[t]||(M[t]={}))[k];if(!l||(r[1]||0)>l[1])M[t][k]=[r[0],r[1]||0,...r.slice(2,4)]}}};
   add(js(ls('sheetMarks')));
   const f=(cloud&&cloud.delta_sheet)||{};for(const t in f)add({[t]:typeof f[t]==='string'?js(f[t]):f[t]});
   return M;
@@ -138,17 +159,54 @@ function sheetStat(s,M){
   for(const k of s.keys){const r=a[k]; if(!r||!r[0]) continue; if(r[0].slice(-1)==='1')o.ok++;else o.ng++; o.last=Math.max(o.last,r[1])}
   return o;
 }
+/* 今日やるとよいシート（2027-01-01 木下氏）。
+   ng：きのう最後に×を付け、そのままの空欄があるシート。
+   one：今日の1枚。今日の初めの状態で決めるので、今日なにを解いても替わらない。読み終えたのにまだ解いていないシートが先、次に最後に解いた日が古い順。
+   range：今日読んだページに節が重なるシート。
+   済みは、対象の空欄（読み終えた節と、前に解いたことのある空欄）に今日すべて○×が付いたとき。left はその残り。 */
+function plan(R,M){
+  const d0=dayOf(Date.now()), d1=dayOf(Date.now()-864e5), now=r=>!!r&&!!r[0]&&dayOf(r[1])===d0;
+  const was=r=>!r||!r[0]?0:!now(r)?r[1]:r[3]||(r[0].length>1?r[1]:0);   // 前の日までに最後に解いた時刻
+  const pg={};for(const no in R){const rd=R[no].read,t=(rd[today()]||{}).p||0;let m=0;for(const k in rd)if(k<today())m=Math.max(m,(rd[k]||{}).p||0);pg[no]={m,t}}
+  const ng=[], range=[]; let one=null;
+  I.sheets.forEach(s=>{
+    const a=M[s.k]||{}, g=pg[s.b], m=g?g.m:0, end=c=>Math.max(0,...c.slice(1).map(x=>x[1]));
+    let i=0; const secs=s.sec.map(c=>({keys:s.keys.slice(i,i+=c[0]),end:end(c),hit:!!g&&g.t>m&&c.slice(1).some(([f,t])=>t>m&&f<=g.t)}));
+    const st=ks=>{const left=ks.filter(k=>!now(a[k])).length;return {left,done:!left,begun:left<ks.length}};
+    const n=s.keys.filter(k=>a[k]&&a[k][0].slice(-1)==='0'&&dayOf(a[k][1])===d1).length;
+    if(n) ng.push({s,n});
+    const last=Math.max(0,...s.keys.map(k=>was(a[k])));
+    if(last||m&&Math.max(...secs.map(c=>c.end))<=m){
+      if(!one||last<one.last) one={s,last,...st(secs.flatMap(c=>c.keys.filter(k=>!m||c.end<=m||was(a[k]))))};
+    }
+    const hit=secs.filter(c=>c.hit&&c.keys.length);
+    if(hit.length){const full=hit.filter(c=>c.end<=g.t);range.push({s,...st((full.length?full:hit).flatMap(c=>c.keys))})}
+  });
+  ng.sort((x,y)=>y.n-x.n);
+  return {ng,one,range,read:Object.values(pg).some(g=>g.t)};
+}
 function sheetToday(M){let n=0;const d=dayOf(Date.now());for(const t in M)for(const k in M[t]){const r=M[t][k];if(r[0]&&dayOf(r[1])===d)n++}return n}
-function sheetSec(cloud){
-  const d=dayOf(Date.now()), lg=(cloud&&cloud.delta_sheet_log)||{}, me=ls('sheetDevice')||'';
+function sheetSec(cloud,d=dayOf(Date.now())){
+  const lg=(cloud&&cloud.delta_sheet_log)||{}, me=ls('sheetDevice')||'';
   let s=Math.max((js(ls('sheetLog'))||{})[d]||0,(lg[me]||{})[d]||0);
   for(const k in lg) if(k!==me) s+=(lg[k]||{})[d]||0;
   return s;
 }
 /* Studyplus。クラウドの studyplus:{at:読んだ時刻, days:{日付:分}}。min が null なら届いていない */
-function studyplus(cloud){
-  const s=(cloud&&cloud.studyplus)||{}, v=(s.days||{})[today()], at=+s.at||0, old=Date.now()-at>SP_STALE;
-  return {at,old,min:typeof v==='number'&&!(old&&v===0)?Math.floor(v):null};
+function studyplus(cloud,d=today()){
+  const s=(cloud&&cloud.studyplus)||{}, v=(s.days||{})[d], at=+s.at||0, old=Date.now()-at>SP_STALE;
+  return {at,old,min:typeof v==='number'&&!(d===today()&&old&&v===0)?Math.floor(v):null};
+}
+/* 今日までの7日間の学習時間（分）。今日は「今日の学習時間」と同じ値。sp が null の日は Studyplus が届いていない */
+function week(R,cloud){
+  const n=dayD(), out=[];
+  for(let i=6;i>=0;i--){
+    const x=new Date(n.getFullYear(),n.getMonth(),n.getDate()-i), d=ymd(x); let t=0;
+    for(const k in R) t+=i?R[k].log[d]||0:R[k].t;
+    const a=Math.floor(t/60), b=Math.floor(sheetSec(cloud,d)/60), sp=studyplus(cloud,d).min;
+    out.push({d,x,a,b,sp,all:a+b+(sp||0)});
+  }
+  return out;
 }
 /* 中断した出題。全部の冊のうち、いちばん新しいもの（12時間まで。ドリルと同じ） */
 function lastSession(books){
@@ -166,7 +224,23 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const hm=m=>m<60?m+'分':Math.floor(m/60)+'時間'+(m%60?m%60+'分':'');
 const clock=ms=>{const d=new Date(ms),t=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');return ymd(dayD(ms))===today()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t};
 const APP='shaichi-ch1-2.html', SHEET='sheets.html';
-let I=null, cloud=null;
+let I=null, cloud=null, pick='';
+/* 7日間の棒。押した日の内訳を、合計の行に出す（もう一度押すと戻る） */
+function drawWeek(W){
+  const max=Math.max(60,...W.map(w=>w.all)), lack=W.some(w=>w.sp===null), sum=W.reduce((a,w)=>a+w.all,0);
+  const md=w=>`${w.x.getMonth()+1}/${w.x.getDate()}`, wd=w=>'日月火水木金土'[w.x.getDay()];
+  const parts=w=>`ドリル ${hm(w.a)}・sheet ${hm(w.b)}・Studyplus ${w.sp===null?'届いていません':hm(w.sp)}`;
+  const on=W.find(w=>w.d===pick);
+  $('wk').textContent=on?`${md(on)}（${wd(on)}）${parts(on)}`:`7日間 ${hm(sum)}・1日平均 ${hm(Math.round(sum/7))}${lack?'　* Studyplus を除く日':''}`;
+  const html=W.map(w=>`<button type="button" data-d="${w.d}" aria-pressed="${w===on}" aria-label="${md(w)}（${wd(w)}）合計 ${hm(w.all)}、${parts(w)}">`
+    +`<span class="v">${hm(w.all).replace(/(時間)(?=.)/,'$1|').split('|').map((t,i,a)=>`<span>${t}${i===a.length-1&&w.sp===null?'*':''}</span>`).join('')}</span>`
+    +`<span class="p">${[['c3',w.sp],['c2',w.b],['c1',w.a]].map(([c,m])=>m?`<i class="${c}" style="height:${m/max*100}%"></i>`:'').join('')}</span>`
+    +`<span class="d"><span>${wd(w)}</span><span>${md(w)}</span></span></button>`).join('');
+  if($('bars').dataset.h===html) return;
+  const f=document.activeElement&&document.activeElement.dataset.d;
+  $('bars').dataset.h=html;$('bars').innerHTML=html;
+  if(f){const e=$('bars').querySelector(`[data-d="${f}"]`);if(e)e.focus()}
+}
 function render(){
   const e=EXAM.d.split('-').map(Number), n=dayD(), left=Math.round((new Date(e[0],e[1]-1,e[2])-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/86400000);
   $('exam').innerHTML=left>=0?`<span>試験まで</span><b>${left}日</b><small>${e[0]}年${e[1]}月${e[2]}日${EXAM.sure?'':'（見込み）'}</small>`:'';
@@ -176,10 +250,11 @@ function render(){
   $('dn').innerHTML=`${dn}<small> / ${I.goal}問</small>`;
   $('dm').style.width=Math.min(100,dn/I.goal*100)+'%';
   $('sn').innerHTML=`${sheetToday(M)}<small> 空欄</small>`;
-  const a=Math.floor(sum('t')/60), b=Math.floor(sheetSec(cloud)/60), sp=studyplus(cloud);
-  const cell=(t,v,s)=>`<div><span>${t}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
-  $('times').innerHTML=cell('合計',hm(a+b+(sp.min||0)),sp.min===null?'Studyplus を除く':'')+cell('ドリル',hm(a))+cell('sheet',hm(b))
-    +cell('Studyplus',sp.min===null?'―':hm(sp.min),!sp.at?'届いていません':sp.min===null?`${clock(sp.at)} から届いていません`:`${clock(sp.at)} 時点${sp.old?'（その後は届いていません）':''}`);
+  const W=week(R,cloud), {a,b,all}=W[6], sp=studyplus(cloud);
+  const cell=(t,v,s,c)=>`<div><span>${c?`<i class="${c}"></i>`:''}${t}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+  $('times').innerHTML=cell('合計',hm(all),sp.min===null?'Studyplus を除く':'')+cell('ドリル',hm(a),'','c1')+cell('sheet',hm(b),'','c2')
+    +cell('Studyplus',sp.min===null?'―':hm(sp.min),!sp.at?'届いていません':sp.min===null?`${clock(sp.at)} から届いていません`:`${clock(sp.at)} 時点${sp.old?'（その後は届いていません）':''}`,'c3');
+  drawWeek(W);
   const se=lastSession(I.books), name=b=>b.mark+b.ab;
   if(se){$('dgo').href=`${APP}?b=${se.b.no}&go=resume`;$('dgo').innerHTML=`続きから<small>${name(se.b)}　残り${se.left}問</small>`}
   else{const no=ls('drill_book'), b=I.books.find(x=>x.no===no)||(no==='all'?{no:'all',mark:'',ab:'全体'}:I.books.find(x=>x.no==='10'));
@@ -190,12 +265,10 @@ function render(){
   $('sgo').innerHTML=la?`続きから<small>${esc(la.s.mark+' '+la.s.n)}　${la.ok}/${la.n}</small>`:'はじめる';
   const row=(h,t,v)=>`<a class="btn" href="${h}"><span>${esc(t)}</span><b>${v}</b></a>`, none='<p class="none">ありません</p>';
   $('rev').innerHTML=I.books.map(b=>({b,n:dueCount(b,R)})).filter(x=>x.n).sort((x,y)=>y.n-x.n).slice(0,3).map(x=>row(`${APP}?b=${x.b.no}&go=review`,name(x.b),x.n+'問')).join('')||none;
-  const ng=S.filter(x=>x.ng).sort((x,y)=>y.ng-x.ng||x.last-y.last).slice(0,3);
-  $('ng').innerHTML=ng.map(x=>row(url(x),x.s.mark+' '+x.s.n,'×'+x.ng)).join('')||none;
-  /* 前に解いてから日がたった順。足りなければ、読み終えた範囲でまだ解いていないシート */
-  const old=S.filter(x=>!ng.includes(x)&&x.last&&dayGap(x.last)>=OLD_DAYS).sort((x,y)=>x.last-y.last);
-  const yet=S.filter(x=>!x.last&&x.s.p&&R[x.s.b]&&readMax(R[x.s.b])>=x.s.p);
-  $('old').innerHTML=[...old,...yet].slice(0,3).map(x=>row(url(x),x.s.mark+' '+x.s.n,x.last?dayGap(x.last)+'日前':'まだ')).join('')||none;
+  const P=plan(R,M), nm=x=>x.s.mark+' '+x.s.n, rest=x=>x.done?'済み':'残り'+x.left;
+  $('ng').innerHTML=P.ng.map(x=>row(url(x)+'&ng=1',nm(x),'×'+x.n)).join('')||none;
+  $('one').innerHTML=P.one?row(url(P.one),nm(P.one),P.one.begun?rest(P.one):P.one.last?dayGap(P.one.last)+'日前':'まだ'):none;
+  $('range').innerHTML=P.range.map(x=>row(url(x),nm(x),rest(x))).join('')||(P.read?none:'<p class="none">今日読んだページを入れると出ます</p>');
   $('read').innerHTML=I.books.filter(b=>!b.kw).map(b=>{const m=readMax(R[b.no]), end=m&&m>=b.end;
     return `<div><span>${name(b)}</span><span class="meter"><i style="width:${Math.min(100,m/b.end*100)}%"></i></span><b>${end?'読了':m?'p.'+m:'―'}</b></div>`}).join('');
 }
@@ -225,6 +298,7 @@ async function load(){
     ready=true;connect();
   }catch(e){clearTimeout(late);loading=false;st('','同期できません。'+ONLY)}
 }
+$('bars').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick=pick===b.dataset.d?'':b.dataset.d;render()});
 $('code').addEventListener('click',()=>{const c=(prompt('アプリと同じ同期コードを入れてください')||'').trim();if(!c)return;try{localStorage.setItem('sync_code',c)}catch(e){}connect()});
 /* ホーム画面のリンクに付いた設定を受け取る（ドリルの adoptCodeFromURL と同じ。手元の設定は黙って替えない） */
 {const q=new URLSearchParams(location.search), set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, c=q.get('sync');

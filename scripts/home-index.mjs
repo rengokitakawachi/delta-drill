@@ -24,8 +24,11 @@ export function buildIndex() {
     const secs = SHEETS[k].secs, c = {};
     const keys = secs.flatMap((x) => x.items.flatMap((i) => [...(typeof i === 'string' ? i : i.s).matchAll(/\[\[(.+?)\]\]/g)]
       .map(([, a]) => a + '#' + (c[a] = (c[a] || 0) + 1))));
-    const pages = secs.flatMap((x) => (String(x.p).match(/p\.[\d〜・、]+/g) || []).flatMap((p) => p.match(/\d+/g).map(Number)));
-    return {k, n, b: /^\d+$/.test(b.k) ? b.k.padStart(2, '0') : '', mark: b.n.slice(0, /^\d+$/.test(b.k) ? 1 : 2), p: Math.max(0, ...pages), keys};
+    // 節ごとの [空欄の数, [始めのページ, 終わりのページ], …]。横断は冊がまたがるので、ページを持たせない
+    const one = /^\d+$/.test(b.k);
+    const sec = secs.map((x) => [x.items.reduce((a, i) => a + ((typeof i === 'string' ? i : i.s).match(/\[\[.+?\]\]/g) || []).length, 0),
+      ...(one ? (String(x.p).match(/p\.[\d〜・、]+/g) || []).flatMap((p) => p.slice(2).split(/[・、]/).filter(Boolean).map((r) => { const [f, t] = r.split('〜').map(Number); return [f, t || f]; })) : [])]);
+    return {k, n, b: one ? b.k.padStart(2, '0') : '', mark: b.n.slice(0, one ? 1 : 2), sec, keys};
   }));
   const rows = (a) => '[\n' + a.map((x) => JSON.stringify(x)).join(',\n') + '\n]';
   return `{"goal":${goal},\n"books":${rows(books)},\n"sheets":${rows(sheets)}}\n`;
