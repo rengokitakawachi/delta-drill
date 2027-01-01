@@ -2286,12 +2286,13 @@ const S={b:'7',t:'rourei',m:'fill'};{const qt=new URLSearchParams(location.searc
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- 空欄ごとの○×（2026-12-26 木下氏）----
-   記録：シート → 空欄の名前 → [これまでの結果（'1'=○・'0'=×。古い順に最大5回）, 最後に押した時刻]。
+   記録：シート → 空欄の名前 → [これまでの結果（'1'=○・'0'=×。古い順に最大5回）, 最後に押した時刻, 前の日までの最後の結果, その時刻]。
+   後ろの2つは、トップページが「今日解く前」の状態を知るために使う（前の日までに解いていなければ無い）。
    空欄の名前は「答えの語#シートの中で何回目か」。文を直しても、答えの語が変わらない空欄の記録は残る。
    取り消しても消さずに時刻を残す（消すと、ほかの端末の古い記録が戻ってくる）。 */
 const MKEY='sheetMarks',HMAX=5;
 const M={d:{},only:false,push:()=>{}};
-const mkMerge=src=>{let ch=false;for(const t in src||{}){const a=src[t];if(!a||typeof a!=='object')continue;for(const k in a){const r=a[k];if(!Array.isArray(r)||typeof r[0]!=='string')continue;const l=(M.d[t]||(M.d[t]={}))[k];if(!l||(r[1]||0)>l[1]){M.d[t][k]=[r[0],r[1]||0];ch=true}}}return ch};
+const mkMerge=src=>{let ch=false;for(const t in src||{}){const a=src[t];if(!a||typeof a!=='object')continue;for(const k in a){const r=a[k];if(!Array.isArray(r)||typeof r[0]!=='string')continue;const l=(M.d[t]||(M.d[t]={}))[k];if(!l||(r[1]||0)>l[1]){M.d[t][k]=[r[0],r[1]||0,...r.slice(2,4)];ch=true}}}return ch};
 const mkLoad=()=>{try{return mkMerge(JSON.parse(localStorage.getItem(MKEY)||'{}'))}catch(e){return false}};
 const mkSave=()=>{mkLoad();try{localStorage.setItem(MKEY,JSON.stringify(M.d))}catch(e){}};   // 別のタブの記録と合わせてから書く
 const mkHist=(t,k)=>((M.d[t]||{})[k]||[''])[0];
@@ -2346,7 +2347,8 @@ const flip=b=>{if(S.m!=='fill'||!b.dataset.k)return;const on=b.classList.toggle(
   if(on&&b.dataset.base===undefined)b.dataset.base=mkHist(S.t,b.dataset.k);drawMk(b,on)};
 const mark=(b,v)=>{const t=S.t,k=b.dataset.k,l=(M.d[t]||{})[k];
   b.dataset.v=v;
-  (M.d[t]||(M.d[t]={}))[k]=[(b.dataset.base+v).slice(-HMAX),Math.max(Date.now(),(l?l[1]:0)+1)];
+  const was=!l?[]:dayOf(l[1])===dayOf(Date.now())?l.slice(2,4):l[0]?[l[0].slice(-1),l[1]]:[];
+  (M.d[t]||(M.d[t]={}))[k]=[(b.dataset.base+v).slice(-HMAX),Math.max(Date.now(),(l?l[1]:0)+1),...was];
   b.classList.remove('r0','r1','v0','v1');b.classList.add('r'+v,'v'+v);
   b.setAttribute('aria-label','答え：'+b.textContent+(v==='1'?'（正答）':'（誤答）'));
   drawMk(b,false)};
@@ -2358,6 +2360,7 @@ $('sheet').addEventListener('click',e=>{
 $('sheet').addEventListener('keydown',e=>{const b=e.target.closest('.b');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip(b)}});
 $('hideall').addEventListener('click',()=>{document.querySelectorAll('.b.show').forEach(flip);document.querySelectorAll('.b[data-k]').forEach(b=>{delete b.dataset.v;delete b.dataset.base;b.classList.remove('v0','v1')})});
 $('onlyng').addEventListener('click',()=>{M.only=!M.only;render()});
+if(new URLSearchParams(location.search).get('ng')==='1')M.only=true;   // トップページの「昨日の×」から開いたとき
 $('restok').addEventListener('click',()=>{const a=[...document.querySelectorAll('.b.show')].filter(b=>!b.dataset.v);if(!a.length)return;a.forEach(b=>mark(b,'1'));marked()});
 mkLoad();
 /* ---- 学習時間 ----
