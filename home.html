@@ -58,6 +58,7 @@ h2{font-size:15px}
 .sum{font-size:13px;color:var(--mute);margin-top:5px}
 .sum b{color:var(--ink);font-size:16px}
 .sum span{white-space:nowrap;margin-right:1em}
+.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}.hd .sum{margin-top:0}.hd .sum span:last-child{margin-right:0}
 .bars{display:flex;margin-top:8px}
 .bars button{flex:1;padding:4px 0;border-radius:8px;text-align:center;font-size:12px;line-height:1.5;color:var(--mute)}
 .bars button[aria-pressed=true]{background:var(--track);color:var(--ink)}
@@ -81,7 +82,7 @@ h2{font-size:15px}
   <div class="warn" id="warn" role="status" hidden><span id="wt"></span><button type="button" id="code" hidden>同期コードを入れる</button></div>
   <h1>今日やること<span id="cnt"></span></h1>
   <div class="list" id="list"></div>
-  <section><h2>学習時間</h2><p class="sum" id="sum" aria-live="polite"></p><div class="bars" id="bars"></div><div class="lg" id="lg"></div></section>
+  <section><div class="hd"><h2>学習時間</h2><p class="sum" id="sum" aria-live="polite"></p></div><div class="bars" id="bars"></div><div class="lg" id="lg"></div></section>
   <section id="text"><h2>テキストの進み</h2><div id="read"></div></section>
   <nav class="nav"><a href="shaichi-ch1-2.html">ドリルの問題集</a><a href="sheets.html">sheet の一覧</a></nav>
 </main>
@@ -252,11 +253,11 @@ function drawWeek(W,sp){
   const md=w=>`${w.x.getMonth()+1}/${w.x.getDate()}`, wd=w=>'日月火水木金土'[w.x.getDay()], c=w=>Math.floor(w.all/60)+':'+String(w.all%60).padStart(2,'0')+(w.sp===null?'*':'');
   const on=W.find(w=>w.d===pick), t=on||W[6];
   const val=w=>[['c1','ドリル',hm(w.a)],['c2','sheet',hm(w.b)],['c3','Studyplus',w.sp===null?'届いていません':hm(w.sp)+(w===W[6]&&sp.at?`（${clock(sp.at)} 時点）`:'')]];
-  put('sum',`<span>${on&&on!==W[6]?`${md(on)}（${wd(on)}）`:'今日'} <b>${hm(t.all)}</b></span><span>7日間 ${hm(sum)}</span>`);
+  put('sum',`<span>${on&&on!==W[6]?`${on.x.getDate()}(${wd(on)})`:'今日'} <b>${hm(t.all)}</b></span><span>7日間 ${hm(sum)}</span>`);
   put('lg',val(t).map(([k,n,v])=>`<span><i class="${k}"></i>${n}${on?' '+v:''}</span>`).join('')+(lack&&!on?'<span>* Studyplus を除く</span>':''));
   const f=document.activeElement&&document.activeElement.dataset.d;
   put('bars',W.map(w=>`<button type="button" data-d="${w.d}" aria-pressed="${w===on}" aria-label="${md(w)}（${wd(w)}）合計 ${hm(w.all)}、${val(w).map(x=>x[1]+' '+x[2]).join('、')}">`
-    +`${c(w)}<span class="st">${[['c3',w.sp],['c2',w.b],['c1',w.a]].map(([k,m])=>m?`<i class="${k}" style="height:${m/max*86}px"></i>`:'').join('')}</span>${wd(w)}</button>`).join(''));
+    +`${c(w)}<span class="st">${[['c3',w.sp],['c2',w.b],['c1',w.a]].map(([k,m])=>m?`<i class="${k}" style="height:${m/max*86}px"></i>`:'').join('')}</span>${w.x.getDate()}(${wd(w)})</button>`).join(''));
   if(f){const e=$('bars').querySelector(`[data-d="${f}"]`);if(e)e.focus()}
 }
 function drawRows(D){
