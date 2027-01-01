@@ -102,30 +102,47 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   const reset = () => { vm.runInContext('M.d={}', T); delete store.sheetMarks; read = {}; };
   const page = (no, d, p) => { (read[no] ||= {})[`2027-01-${String(d).padStart(2, '0')}`] = {p, at: now}; };
   const plan = () => { for (const b of I.books) store[b.key] = JSON.stringify({p: {}, read: read[b.no] || {}}); vm.runInContext('var R={};I.books.forEach(b=>R[b.no]=recOf(b,null));var P=plan(R,marksOf(null));', H); return vm.runInContext('P', H); };
-  const ng = () => plan().ng.filter((x) => x.n).map((x) => x.s.k + x.n).join(), one = () => { const o = plan().one; return o ? o.s.k + (o.done ? '済み' : '') : 'なし'; }, range = () => plan().range.map((x) => x.s.k + (x.done ? '済み' : '')).join();
+  const ng = () => plan().ng.map((x) => x.s.k + x.left + '/' + x.keys.length).join(), two = () => plan().two.map((x) => x.s.k + (x.left ? '' : '済み')).join(), range = () => plan().range.map((x) => x.s.k + (x.left ? '' : '済み')).join();
+  const E = (no) => I.books.find((b) => b.no === no).end, end = (...b) => b.forEach((no) => page(no, 1, E(no)));
+  const list = (b) => I.sheets.filter((x) => x.b === b).map((x) => x.k), S7 = list('07'), S6 = list('06');
+  const full = (k, bad = 0) => { put(k, '1', (i) => i >= bad); if (bad) put(k, '0', (i) => i < bad); };   // 全部に○×を付ける。始めの bad 個は×
   const is = (what, got, want) => { n++; if (got !== want) fail(`${what}：出た ${got || 'なし'} ／ 正しくは ${want || 'なし'}`); };
 
-  // 昨日の×：3:00 の前後
-  reset(); W(20, 2, 50); put('l_kaiko', '0', (i) => i < 3); is('×を付けた日のうち', ng(), '');
-  W(20, 3, 10); is('3:00 を過ぎた×', ng(), 'l_kaiko3'); put('l_heikin', '0', (i) => i < 2); is('3:00 の後に付けた×は、その日は出ない', ng(), 'l_kaiko3');
-  put('l_kaiko', '1', (i) => i === 0); is('翌日に○にした', ng(), 'l_kaiko2'); put('l_kaiko', '0', (i) => i === 1); is('翌日にまた×', ng(), 'l_kaiko1');
-  W(21, 2, 59); is('次の日の 3:00 の前', ng(), 'l_kaiko1'); W(21, 3, 0); is('次の日の 3:00', ng(), 'l_heikin2,l_kaiko1');
-  W(22, 12); is('おとといの×', ng(), '');
-  // 今日の1枚：古い順。ほかの欄で解いても替わらず、全部解いたら済みで、次へ進まない
-  reset(); is('記録が無い', one(), 'なし');
-  W(10, 12); put('l_kaiko', '1'); W(11, 12); put('o_jikou', '1'); W(12, 12); put('tokubetsu', '1'); W(13, 12); put('l_heikin', '0');
-  W(20, 12); is('最後に解いた日が古い', one(), 'l_kaiko'); put('l_kaiko', '0', (i) => i < 4); is('一部だけ解いた', one(), 'l_kaiko'); put('o_jikou', '1'); is('ほかのシートを解いた', one(), 'l_kaiko');
-  put('l_kaiko', '1'); is('全部解いた', one(), 'l_kaiko済み'); W(21, 2, 50); is('3:00 の前は替わらない', one(), 'l_kaiko済み');
-  W(21, 3, 10); is('次の日', one(), 'tokubetsu'); put('tokubetsu', '1'); W(22, 12); is('その次の日', one(), 'l_heikin');
-  put('l_heikin', '1'); W(23, 12); is('一回りした後', one(), 'o_jikou');
-  // 読み終えたのに解いていないシートが先。今日読んだ分では替わらない。横断・⑧⑨は、解いていなければ出ない
-  page('01', 22, 76); is('読み終えた範囲でまだ解いていない', one(), 'l_keiyaku'); page('01', 23, 143); is('今日読んだ分', one(), 'l_keiyaku');
-  put('l_keiyaku', '1'); is('まだだったシートを解いた', one(), 'l_keiyaku済み'); W(24, 12); is('次の日は、きのう読んだ分から', one(), 'l_chingin');
-  reset(); W(20, 12); page('01', 19, 50); is('読み終える前のシート', one(), 'なし');
-  page('01', 19, 60); put('l_keiyaku', '1'); W(21, 12); put('l_kaiko', '1', (i) => i === 0); W(25, 12); is('読み終えた節だけ', one(), 'l_keiyaku');
-  reset(); W(20, 12); page('01', 19, 45); const k0 = []; sh('l_keiyaku').sec.reduce((i, c) => { const e = Math.max(...c.slice(1).map((x) => x[1])); for (let j = 0; j < c[0]; j++) if (e <= 45) k0.push(i + j); return i + c[0]; }, 0);
+  // 今日の sheet：冊の順・一覧の順に2枚。今日なにを解いても替わらず、3:00 に次へ進む
+  const ORDER = vm.runInContext('ORDER', H); is('順に無い冊', I.sheets.filter((x) => !ORDER.includes(x.mark)).map((x) => x.k).join(), '');
+  is('冊の順', ORDER.slice(0, 8).join(), '⑦,⑥,⑤,④,③,②,①,横断');
+  reset(); W(1, 12); is('記録が無い', two(), ''); end('06', '07'); is('ページを入れた日は、まだ対象にならない', two(), '');
+  W(2, 12); is('⑦の頭から2枚', two(), `${S7[0]},${S7[1]}`); full(S7[0], 3); is('1枚済んだ', two(), `${S7[0]}済み,${S7[1]}`); full(S7[4]); is('ほかのシートを解いても替わらない', two(), `${S7[0]}済み,${S7[1]}`);
+  W(3, 2, 59); is('3:00 の前', two(), `${S7[0]}済み,${S7[1]}`); W(3, 3, 0); is('1枚だけ済んだ翌日：残りが先頭', two(), `${S7[1]},${S7[2]}`);
+  put(S7[1], '0', (i) => i < 2); put(S7[1], '1', (i) => i > 1 && i < 5); is('途中まで', two(), `${S7[1]},${S7[2]}`); W(4, 12); is('途中までの翌日', two(), `${S7[1]},${S7[2]}`);
+  { const k = sh(S7[1]).keys; is('翌日は、まだの空欄と×だけ', plan().two[0].keys.join(), [...k.slice(0, 2), ...k.slice(5)].join()); }
+  put(S7[1], '1', (i) => i < 2 || i > 4); is('残りを解けば済み', two(), `${S7[1]}済み,${S7[2]}`); full(S7[2], 4);
+  W(5, 12); is('×が残っても次へ進む。先に解いた5枚目は飛ばす', two(), `${S7[3]},${S7[5]}`);
+  S7.slice(3, -1).forEach((k) => full(k)); W(6, 12); is('⑦の残り1枚の日は⑥の1枚目と2枚', two(), `${S7.at(-1)},${S6[0]}`); full(S7.at(-1)); W(7, 12); is('⑥へ移る', two(), `${S6[0]},${S6[1]}`);
+  // 一回りの始まり：START より前に解いた分は済みに数えない
+  reset(); W(0, 12); end('07'); S7.forEach((k) => full(k, 2)); W(1, 2, 59); full(S7[0]); W(1, 12); is('12/31 までに解いた⑦も頭から', two(), `${S7[0]},${S7[1]}`); is('START より前の×は持ち越さない', ng(), '');
+  { const k = sh(S7[1]).keys.length; is('START より前の○も解き直す', plan().two[1].keys.length, k); } full(S7[0], 1); W(2, 12); is('START の日に解いた分は済み', two(), `${S7[1]},${S7[2]}`); is('START の日の×は持ち越す', ng(), `${S7[0]}1/1`);
+  // 持ち越しの×：○になるまで毎日出る。今日の分母は減らない
+  reset(); W(1, 12); end('07'); W(5, 2, 50); full('l_kaiko', 3); is('×を付けた日のうち', ng(), ''); W(5, 3, 0); is('3:00 を過ぎた×', ng(), 'l_kaiko3/3');
+  full('l_heikin', 2); is('3:00 の後に付けた×は、その日は出ない', ng(), 'l_kaiko3/3'); W(7, 12); is('×のまま2日休んだ', ng(), 'l_kaiko3/3,l_heikin2/2');
+  put('l_kaiko', '1', (i) => i === 0); is('今日○にした', ng(), 'l_kaiko2/3,l_heikin2/2'); put('l_kaiko', '0', (i) => i === 1); is('今日また×', ng(), 'l_heikin2/2,l_kaiko1/3'); put('l_kaiko', '1', (i) => i === 1); put('l_kaiko', '0', (i) => i === 1); is('付け直し', ng(), 'l_heikin2/2,l_kaiko1/3');
+  W(8, 2, 59); is('次の日の 3:00 の前', ng(), 'l_heikin2/2,l_kaiko1/3'); W(8, 3, 0); is('次の日：○は消え、×はまた出る', ng(), 'l_kaiko2/2,l_heikin2/2');
+  put('l_kaiko', '0', (i) => i === 2); put('l_kaiko', '1', (i) => i === 2); W(9, 12); is('同じ日に×から○', ng(), 'l_heikin2/2,l_kaiko1/1'); put('l_kaiko', '1', (i) => i === 1); put('l_kaiko', '0', (i) => i === 1); W(10, 12); is('同じ日に○から×', ng(), 'l_heikin2/2,l_kaiko1/1');
+  // 2枚に入った空欄は、持ち越しにも範囲にも出さない
+  reset(); W(1, 12); page('07', 1, E('07')); page('01', 1, 76); W(5, 12); put('rourei', '0', (i) => i < 3); W(6, 12); is('2枚に入ったシートの持ち越し', `${two()} ${ng()}`, 'rourei,furikae '); put('rourei', '1', (i) => i < 3); is('解いても④には出ない', ng(), '');
+  reset(); W(0, 12); full('rourei'); W(1, 12); page('07', 1, 70); W(5, 12); page('07', 5, 140); is('2枚と範囲の重なり：2枚だけに出す', `${two().split(',')[0]} ${plan().range.some((x) => x.s.k === 'rourei')}`, 'rourei false'); is('範囲のほかのシートは出る', plan().range.length > 0, true);
+  reset(); W(1, 12); page('01', 1, 88); W(5, 12); { const a = plan().two.map((x) => x.s.k); page('01', 5, 108); const P = plan(); is('ページを入れても2枚は替わらない', P.two.map((x) => x.s.k).join(), a.join()); }
+  // ①の後は横断、⑧。全部済んだら古い順。1枚だけ残った日も、古いシートを足して2枚にする
+  const done7 = () => { reset(); W(1, 12); end('01', '02', '03', '04', '05', '06', '07'); ['01', '02', '03', '04', '05', '06', '07'].forEach((b, i) => { W(2 + i, 12); list(b).forEach((k) => full(k)); }); };
+  const o = list(''); done7(); W(9, 12); is('①の後は横断', two(), `${o[0]},${o[1]}`); o.slice(0, -1).forEach((k) => full(k)); put('tokubetsu', '1', (i) => i === 0); W(10, 12); is('横断の後に⑧', two(), `${o.at(-1)},tokubetsu`);
+  full(o.at(-1)); W(11, 12); is('残りが1枚なら古いシートを足す', two(), 'tokubetsu,l_keiyaku'); full('tokubetsu'); W(12, 12); is('全部済んだ後は古い順', two(), 'l_keiyaku,l_kaiko');
+  full('l_keiyaku', 1); is('回して解いた', two(), 'l_keiyaku済み,l_kaiko'); W(13, 12); is('次の日', `${two()} ${ng()}`, `l_kaiko,${list('01')[2]} l_keiyaku1/1`);
+  // 読み終えた節だけを出す。済んだシートに空欄が増えたら、増えた分だけを出す
+  reset(); W(20, 12); page('01', 19, 50); is('読み終える前のシートは出ない', plan().two.some((x) => x.s.b === '01'), false);
+  const k0 = []; sh('l_keiyaku').sec.reduce((i, c) => { const e = Math.max(...c.slice(1).map((x) => x[1])); for (let j = 0; j < c[0]; j++) if (e <= 45) k0.push(i + j); return i + c[0]; }, 0);
   if (!k0.length || k0.length === sh('l_keiyaku').keys.length) fail('読みかけのシートの試しになっていない');
-  put('l_keiyaku', '1', (i) => i === k0[0]); W(22, 12); is('読みかけのシート', one(), 'l_keiyaku'); put('l_keiyaku', '1', (i) => k0.includes(i)); is('読み終えた節を全部解いた', one(), 'l_keiyaku済み');
+  reset(); W(20, 12); page('01', 19, 45); put('l_keiyaku', '1', (i) => i === k0[0]); W(22, 12); is('読みかけのシート', plan().two[0].keys.length, k0.length - 1); put('l_keiyaku', '1', (i) => k0.includes(i)); is('読み終えた節を全部解いた', two().split(',')[0], 'l_keiyaku済み');
+  page('01', 22, 60); W(23, 12); is('増えた空欄だけ', `${plan().two[0].s.k}${plan().two[0].keys.length}`, `l_keiyaku${sh('l_keiyaku').keys.length - k0.length}`);
   // 今日学習した範囲
   reset(); W(20, 12); is('今日の記録が無い', `${plan().read}/${range()}`, 'false/'); page('01', 19, 76); is('きのうの記録だけ', `${plan().read}/${range()}`, 'false/');
   const hit = (b, f, t) => I.sheets.filter((x) => x.b === b && x.sec.some((c) => c.slice(1).some(([p, q]) => q >= f && p <= t))).map((x) => x.k).join();
@@ -156,7 +173,7 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   W(21, 2, 50); page('07', 20, 140); is('3:00 の前', show(row(3)), '20/20完'); W(21, 3, 0); is('3:00', show(row(3)), '0/20');
   reset(); W(20, 12); page('07', 17, 50); page('06', 19, 90); is('最後に記録した冊を読んでいる', row(3).s, '⑥健保法　p.91 から'); page('07', 20, 52); is('今日は別の冊を読んだ', row(3).s, '⑦国年法　p.53 から');
   // 冊の終わり。次の冊があれば目標は変えず、無ければ残りのページ数にする
-  const E = (no) => I.books.find((b) => b.no === no).end, has8 = I.books.some((b) => b.no === '08');
+  const has8 = I.books.some((b) => b.no === '08');
   reset(); W(20, 12); page('05', 19, E('05') - 6); is('次の冊がある', show(row(3)), '0/20'); page('05', 20, E('05')); is('冊を読み終えた', show(row(3)) + row(3).s, '6/20⑥健保法　p.1 から'); page('06', 20, 14); is('次の冊の分を足す', show(row(3)), '20/20完');
   W(21, 12); is('次の日は次の冊から', show(row(3)) + row(3).s, '0/20⑥健保法　p.15 から');
   if (!has8) {
@@ -168,26 +185,30 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   const rv = () => { const r = row(4); return `${show(r)}${r.list ? r.list.map((x) => ` ${x.name.slice(2)}${x.ng ? '×' : '残'}${x.left}`).join('') : ''}`; };
   reset(); W(19, 12); page('01', 19, 88); W(20, 12); is('今日のページがまだ・×も無い', `${rv()} ${row(4).s} ${row(4).href}`, '未 今日のページを入れると出ます shaichi-ch1-2.html?b=01&go=read');
   page('01', 20, 0); is('取り消しだけ', rv(), '未'); page('01', 20, 88); is('進んでいないページを入れた', rv(), 'なし完');
-  reset(); W(19, 12); put('l_kaiko', '0', (i) => i < 4); page('01', 19, 76); W(20, 12); is('昨日の×だけ・ページはまだ', `${rv()} ${row(4).href}`, '0/4 sheets.html?t=l_kaiko&ng=1');
-  put('l_kaiko', '1', (i) => i === 0); is('昨日の×を○にした', rv(), '1/4'); put('l_kaiko', '0', (i) => i === 1); is('昨日の×をまた×にした', rv(), '2/4'); put('l_kaiko', '1', (i) => i === 1); is('付け直した', rv(), '2/4');
-  put('l_kaiko', '0', (i) => i === 10); is('昨日の×でない空欄を解いた', rv(), '2/4');
-  put('l_kaiko', '1', (i) => i < 4); is('昨日の×は全部・ページがまだ', `${rv()} ${row(4).s}`, '4/4 今日のページを入れると出ます');
+  const r7 = () => { reset(); W(1, 12); end('07'); W(19, 12); };   // ⑦を出しておき、①のシートが今日の2枚に入らないようにする
+  r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); is('持ち越しの×だけ・ページはまだ', `${rv()} ${row(4).s} ${row(4).href}`, '0/4 ① 解雇の制限と予告　×4 sheets.html?t=l_kaiko&ng=1');
+  put('l_kaiko', '1', (i) => i === 0); is('×を○にした', rv(), '1/4'); put('l_kaiko', '0', (i) => i === 1); is('×をまた×にした', rv(), '2/4'); put('l_kaiko', '1', (i) => i === 1); is('付け直した', rv(), '2/4');
+  put('l_kaiko', '0', (i) => i === 10); is('持ち越しでない空欄を解いた', rv(), '2/4');
+  put('l_kaiko', '1', (i) => i < 4); is('持ち越しは全部・ページがまだ', `${rv()} ${row(4).s}`, '4/4 今日のページを入れると出ます');
   page('01', 20, 77); const nk = row(4); is('ページを入れた', nk.goal >= 4 && nk.now >= 4, true);
-  reset(); W(19, 12); put('l_kaiko', '0', (i) => i < 4); page('01', 19, 76); W(20, 12); page('01', 20, 88);
+  r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); page('01', 20, 88);
   const P0 = plan(), want = (() => { const u = new Set(); for (const x of [...P0.ng, ...P0.range]) x.keys.forEach((k) => u.add(x.s.k + k)); return u.size; })();
   is('範囲と×を合わせる', `${row(4).now}/${row(4).goal}`, `0/${want}`); if (!row(4).list || row(4).list.length < 2) fail('2枚以上の試しになっていない');
-  // 同じ空欄が範囲と昨日の×の両方に入る
-  reset(); W(19, 12); put('l_chingin', '0', (i) => i < 6); page('01', 19, 76); W(20, 12); page('01', 20, 88); const P1 = plan(), two = row(4);
-  is('両方に入る空欄は1回だけ', two.goal, P1.range.reduce((a, x) => a + x.keys.length, 0) + P1.ng[0].keys.filter((k) => !P1.range.find((x) => x.s.k === 'l_chingin').keys.includes(k)).length);
-  if (!P1.ng[0].keys.some((k) => P1.range.find((x) => x.s.k === 'l_chingin').keys.includes(k))) fail('重なりの試しになっていない');
+  // 同じ空欄が範囲と持ち越しの×の両方に入る
+  r7(); full('l_chingin', 6); page('01', 19, 76); W(20, 12); page('01', 20, 88); const P1 = plan(), rg = P1.range.find((x) => x.s.k === 'l_chingin').keys;
+  is('両方に入る空欄は1回だけ', row(4).goal, P1.range.reduce((a, x) => a + x.keys.length, 0) + P1.ng[0].keys.filter((k) => !rg.includes(k)).length);
+  if (!P1.ng[0].keys.some((k) => rg.includes(k))) fail('重なりの試しになっていない');
+  // 今日の sheet の行
+  const r1 = () => { const r = row(1); return `${show(r)} ${[].concat(r.s).join('／')} ${r.list ? r.list.length + '枚から選ぶ' : r.href}`; }, nm = (k) => `⑦ ${sh(k).n}`;
+  r7(); is('2枚残り', r1(), `0/2 ${nm(S7[0])}／${nm(S7[1])} 2枚から選ぶ`); full(S7[0]); is('1枚残り', r1(), `1/2 ${nm(S7[1])} sheets.html?t=${S7[1]}`); full(S7[1], 1); is('2枚とも', r1(), '2/2完  sheets.html');
   // 4つの行の終わりと、濃い色になる行
   const all4 = (x) => { plan(); const b = I.books[0], o = JSON.parse(store[b.key]); store[b.key] = JSON.stringify({...o, n: x, t: 0, day: vm.runInContext('today()', H)}); vm.runInContext('var R={};I.books.forEach(b=>R[b.no]=recOf(b,null));var D=todo(R,marksOf(null));', H); const d = vm.runInContext('D', H); return d.rows.map((r) => (r.done ? '完' : '未')).join('') + ` ${d.done}/${d.rows.length} 次${d.next + 1}`; };
-  reset(); W(10, 12); put('l_kaiko', '1'); W(19, 12); page('01', 19, 88); put('l_heikin', '0', (i) => i < 2); W(20, 12);
+  r7(); page('01', 19, 88); full('l_heikin', 2); W(20, 12);
   is('朝', all4(0), '未未未未 0/4 次1'); is('49問', all4(49), '未未未未 0/4 次1'); is('50問', all4(50), '未完未未 1/4 次1');
-  const first = one(); if (first === 'なし') fail('今日の sheet の試しになっていない'); put(first, '1'); is('sheet を終えた', all4(10), '完未未未 1/4 次2'); is('sheet と drill', all4(60), '完完未未 2/4 次3');
+  const first = plan().two.map((x) => x.s.k); put(first[0], '1'); is('sheet を1枚だけ', all4(10), '未未未未 0/4 次1'); put(first[1], '1'); is('sheet を終えた', all4(10), '完未未未 1/4 次2'); is('sheet と drill', all4(60), '完完未未 2/4 次3');
   page('01', 20, 108); is('テキストも', all4(60), '完完完未 3/4 次4'); for (const x of [...plan().ng, ...plan().range]) put(x.s.k, '0'); is('4つとも', all4(60), '完完完完 4/4 次0');
   W(21, 2, 59); is('3:00 の前は終わったまま', all4(60), '完完完完 4/4 次0'); W(21, 3, 0); is('3:00 で始めに戻る', all4(0), '未未未未 0/4 次1');
   // 前の日の状態を持たない古い記録（1回だけ・何回か）
-  reset(); W(20, 12); store.sheetMarks = JSON.stringify({l_kaiko: {[sh('l_kaiko').keys[0]]: ['11', now]}, l_heikin: {[sh('l_heikin').keys[0]]: ['1', now - 864e5]}}); is('前の形の記録', one(), 'l_heikin');
+  reset(); W(20, 12); store.sheetMarks = JSON.stringify({l_kaiko: {[sh('l_kaiko').keys[0]]: ['11', now]}, l_heikin: {[sh('l_heikin').keys[0]]: ['1', now - 864e5]}}); is('前の形の記録', `${two().split(',')[0]} ${ng()}`, 'l_heikin ');
 }
 console.log(`PASS home: 索引は今の中身と一致。仮の記録で ${n}個の数がドリル・sheet の画面と同じ（今日やることの4つの行を含む）`);
