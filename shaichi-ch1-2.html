@@ -27,7 +27,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}  /* 横向きに回し
 html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
 font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
 .wrap{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px}
-header{text-align:center;padding:6px 0 2px}
+header{text-align:center;padding:6px 0 2px;min-height:44px;position:relative}
+.tohome{position:absolute;left:0;top:0;display:flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--txt);font-size:13px;font-weight:600;text-decoration:none}
+header h1{line-height:28px}
 header h1{font-size:17px;margin:0 0 2px;letter-spacing:.5px}
 header .sub{font-size:11px;color:var(--sub);margin-bottom:10px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -319,6 +321,7 @@ body.incard header{display:none}
 <body>
 <div class="wrap">
 <header>
+  <a class="tohome" href="home.html">トップ</a>
   <h1>delta drill</h1>
 </header>
 
@@ -521,7 +524,7 @@ let Q=[], CHS=[], YKS={};   // YKS: 横断の比較（論点の名前→{t,r}）
 /* 版スタンプ。VER は「この行を伏せたファイル内容」の sha256 先頭8桁で、
    npm test（scripts/version-stamp.mjs）が一致を強制する。
    内容を変えれば必ず変わるので、画面の値を見れば新旧を判別できる。 */
-const VER='e5d60cae';
+const VER='458c4087';
 const KEY=BOOK.key;                    // 手元の記録の保存先（冊ごと）
 const LV=['未学習','要復習','不安あり','覚えた','完璧'];
 const LVC=['#64748b','#ef4444','#eab308','#22c55e','#3b82f6'];
@@ -1369,6 +1372,7 @@ function saveSession(){
 }
 function clearSession(){ try{ localStorage.removeItem(SKEY); }catch(e){} }
 function loadSession(){
+  if(!Q.length) return null;   // 問題の読み込み前。ここで進むと「問題が無い」と見て中断の記録を消してしまう
   try{
     const d=JSON.parse(localStorage.getItem(SKEY)||'null');
     if(!d||!Array.isArray(d.ids)||typeof d.idx!=='number') return null;
@@ -1941,7 +1945,23 @@ function loadBook(){
 }
 adoptCodeFromURL();
 renderHome();
-loadBook().then(renderHome);
+/* トップページ（home.html）のボタンから、そのまま出題を始める（?go=resume・auto・review）。
+   ほかの端末で解いた分を取り込む前に選ぶと、解いたばかりの問題が出るので、続きから以外は最初の同期を待つ（長くて5秒）。
+   開き直したときにまた始まらないように、印は先に消す。 */
+const GO=urlParam('go');
+if(GO) try{ history.replaceState(null,'',location.pathname); }catch(e){}
+function goFromTop(){
+  if(!Q.length) return;
+  if(GO==='resume'){ resume(); return; }
+  if(GO!=='auto' && GO!=='review') return;
+  const t0=Date.now();
+  (function wait(){
+    if(document.getElementById('home').style.display==='none') return;   // 待つ間に自分で始めた
+    if(syncCode() && !firstSnap && Date.now()-t0<5000){ setTimeout(wait,100); return; }
+    start(GO);
+  })();
+}
+loadBook().then(()=>{ renderHome(); goFromTop(); });
 initFB();
 </script>
 </body>

@@ -1,6 +1,7 @@
 # CLAUDE.md — delta-drill
 
-社労士学習クイズ。**正式な学習アプリ（delta drill）は `shaichi-ch1-2.html`**（直接編集可・2026-10-11 User 決定）で、トップ URL `/` はここへ転送する。
+社労士学習クイズ。**正式な学習アプリ（delta drill）は `shaichi-ch1-2.html`**（直接編集可・2026-10-11 User 決定）。
+**入口はトップページ `home.html`**（2027-01-01 木下氏）で、トップ URL `/` はここへ転送する。試験日までの日数・今日の数・続きから・今日やるとよいもの・テキストの進みを出す。記録は読むだけで、書かない。数え方はドリルと sheet に合わせ、`scripts/check-home.mjs` が一致を確かめる（ドリル・sheet の数え方を変えたら home.html の `CALC` も合わせる）。問題とシートの索引 `data/home.json` は生成物で、`npm run version:fix` が書き直す。Studyplus の時間は M_mac-env が同じ doc の `studyplus`（`{at, days:{日付: 分}}`）に届ける。試験日は公示が出たら `EXAM` を直す。
 **①〜⑩の冊を1つのアプリで切り替える**（2026-10-15 木下氏決定）。冊ごとの違い（版・記録の保存先・Firebase の置き場所）は本体の `BOOKS` 表、問題は冊ごとの **`data/q<冊番号>.json`**（`{chs: 章の一覧, q: 問題}`・1問1行）。
 - 名札（id）：①〜⑨は `01-o001` の形。⑩は旧来の `o060` のまま（2027年版に切り替えるときに付け直し、Firebase も `shaichi_ch12` → `drill_10` に移す）。
 - 記録：手元は冊ごとのキー（⑩ `dd_shaichi_ch12_v1`、①〜 `dd_drill_<冊>_v1`）、Firebase は同じ doc の冊ごとのフィールド（⑩ `shaichi_ch12`、①〜 `drill_<冊>`）。今日の数・目標50問（2026-11-03 40→50）は全冊の合計で見せる。
@@ -29,7 +30,7 @@
 
 ## 開発の約束
 
-- アプリ（`shaichi-ch1-2.html`）か `data/q*.json` を直したら `npm run version:fix` → `npm test`（版スタンプは本体と問題のファイルを合わせて計算する）。
+- アプリ（`shaichi-ch1-2.html`）・`data/q*.json`・`sheets.html` を直したら `npm run version:fix` → `npm test`（版スタンプは本体と問題のファイルを合わせて計算する）。
 - ①②③の `data/q01.json`・`data/q02.json`・`data/q03.json` は、手元の作問スクリプト（delta-drill-START の q01・q02・q03）が書き出す。問題データだけを直すと、作問を走らせ直したときに消える（2026-11-01 に①72問・②19問のずれをそろえた）。直したら、作問スクリプトか、その上書き表（`q01/patch-q01.json`・`q02/patch-q02.json`・`q03/patch-q03.json`）にも入れ、走らせた結果が問題データと一致することを確かめる。⑩は問題データが正本。
 - 作問の順番は、①②③とも「作問スクリプト → `yoko/apply-yoko.mjs` → `heading/apply-heading.mjs` → `sj/apply-sj.mjs`」。最後の処理が、教材（delta-study の 2027）の見出しから、一発ジャンプで飛ぶ見出し `hd` を選んで書く（2026-11-01）。選び方を手で直すときは `heading/fix.json`。見出しの名前は公開してよい（木下氏）が、教材の本文は入れない。
 - 配信HTML（index.html）を直接編集しない。`build/data/*.json`・`build/app2_*.html`・`build/qbank.js` を編集 → `npm run build`。

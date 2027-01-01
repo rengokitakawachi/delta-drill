@@ -41,6 +41,8 @@ const total = files.reduce((s, f) => s + f.size, 0);
 
 // ---- 領域一覧（役割は静的定義・未知の領域は自動で「—」） ----
 const AREAS = {
+  'home.html':         { role: 'トップページ（/ の転送先。ドリルと sheet の入口。記録は読むだけ）', warn: '直接編集可。数え方は scripts/check-home.mjs が確かめる' },
+  'sheets.html':       { role: 'delta sheet（制度別 要点シート）', warn: '△ 大きい。部分読み。編集後 npm run version:fix' },
   'shaichi-ch1-2.html':{ role: '正式な学習アプリ delta drill（①〜⑩の冊を切り替える本体。問題は data/）', warn: '直接編集可。編集後 npm run version:fix' },
   'data':              { role: 'アプリの問題 q<冊番号>.json（{chs, q}。1問1行）', warn: '△ 大きい。Grep で問題番号・id を探して部分読み' },
   'index.html':        { role: '旧総合版クイズ（利用終了・配信物）', warn: '⛔ 生成物。手編集禁止・全文Read禁止。build/ を編集→ npm run build' },

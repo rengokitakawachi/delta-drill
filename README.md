@@ -7,7 +7,7 @@
 
 - このリポジトリの root を GitHub Pages で配信する（`.nojekyll` 同梱）。
 - 公開URL（例）: `https://rengokitakawachi.github.io/delta-drill/`
-- **正式な学習アプリ（delta drill）は `shaichi-ch1-2.html`**（2026-10-11 User 決定）。トップ URL `/` はここへ転送する（`vercel.json` の redirects）。
+- **正式な学習アプリ（delta drill）は `shaichi-ch1-2.html`**（2026-10-11 User 決定）。トップ URL `/` は入口の `home.html` へ転送する（`vercel.json` の redirects）。
 - アプリは①〜⑩の冊を切り替えて使う（2026-10-15〜）。問題は冊ごとの `data/q<冊番号>.json`。
 - `index.html`（総合版・1803問）は**利用終了**。ファイルとビルドは残しているが、今後は更新しない。
 
