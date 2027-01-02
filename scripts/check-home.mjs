@@ -1,7 +1,7 @@
 // npm test から呼ばれる。トップページ（home.html）の数が、ドリルと sheet の画面の数と食い違わないことを確かめる。
 //  1. 索引 data/home.json が、本体・問題・シートの今の中身と一致する
 //  2. 仮の記録を作り、ドリル本体の関数（今日の数・7日間の時間・読んだページ）と sheet の関数（正答・誤答・7日間の時間）に通した値と、トップページの値が同じ
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {buildIndex, OUT} from './home-index.mjs';
 
@@ -15,7 +15,7 @@ const fn = (name) => {   // 本体から関数を1つ抜き出す
   for (; j < app.length; j++) { if (app[j] === '{') d++; else if (app[j] === '}' && --d === 0) break; }
   return app.slice(i, j + 1);
 };
-const QB = Object.fromEntries(I.books.map((b) => [b.no, JSON.parse(readFileSync(`data/q${b.no}.json`, 'utf8')).q]));
+const QB = Object.fromEntries(I.books.map((b) => [b.no, existsSync(`data/q${b.no}.json`) ? JSON.parse(readFileSync(`data/q${b.no}.json`, 'utf8')).q : []]));
 const line = (s, re) => (s.match(re) || fail(`${re} が見つからない`))[0];
 const NOW = new Date(2027, 0, 20, 10, 0).getTime();
 const clockAt = (ms) => class extends Date { constructor(...a) { a.length ? super(...a) : super(ms); } static now() { return ms; } };
@@ -73,7 +73,7 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
     for (const t of days) { const v = d(`S.log['${t}']||0`); drill[t] += v; if (t !== days[6]) same(`${b.mark}の ${t} の時間`, v, h(`R['${b.no}'].log['${t}']||0`)); }
     if (!b.kw) {
       same(`${b.mark}の読んだページ`, d('readMax(no)'), h(`readMax(R['${b.no}'])`));
-      same(`${b.mark}の読了`, d('readEnd(no)'), h(`readMax(R['${b.no}'])>0&&readMax(R['${b.no}'])>=${b.end}`));
+      if (QB[b.no].length) same(`${b.mark}の読了`, d('readEnd(no)'), h(`readMax(R['${b.no}'])>0&&readMax(R['${b.no}'])>=${b.end}`));
     }
   }
   const T = vm.createContext({...base(), cloud, KEYS: Object.fromEntries(I.sheets.map((s) => [s.k, s.keys]))});
@@ -174,13 +174,12 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   W(21, 2, 50); page('07', 20, 140); is('3:00 の前', show(row(3)), '20/20完'); W(21, 3, 0); is('3:00', show(row(3)), '0/20');
   reset(); W(20, 12); page('07', 17, 50); page('06', 19, 90); is('最後に記録した冊を読んでいる', row(3).s, '⑥健保法　p.91 から'); page('07', 20, 52); is('今日は別の冊を読んだ', row(3).s, '⑦国年法　p.53 から');
   // 冊の終わり。次の冊があれば目標は変えず、無ければ残りのページ数にする
-  const has8 = I.books.some((b) => b.no === '08');
   reset(); W(20, 12); page('05', 19, E('05') - 6); is('次の冊がある', show(row(3)), '0/20'); page('05', 20, E('05')); is('冊を読み終えた', show(row(3)) + row(3).s, '6/20⑥健保法　p.1 から'); page('06', 20, 14); is('次の冊の分を足す', show(row(3)), '20/20完');
   W(21, 12); is('次の日は次の冊から', show(row(3)) + row(3).s, '0/20⑥健保法　p.15 から');
-  if (!has8) {
-    reset(); W(20, 12); page('07', 19, E('07') - 6); is('次の冊がまだ無い', show(row(3)), '0/6'); page('07', 20, E('07')); is('最後まで読んだ', show(row(3)) + row(3).s, '6/6完⑦国年法　読了');
-    W(21, 12); is('読む冊が無い日', show(row(3)), 'なし完'); is('読む冊が無い日は、ページを待たない', show(row(4)), 'なし完');
-  }
+  const L = I.books.filter((b) => !b.kw), Z = L[L.length - 1], z = Z.mark + Z.ab;
+  L.slice(1).forEach((b, i) => { reset(); W(20, 12); page(L[i].no, 19, L[i].end); is(`${L[i].mark}の次の冊`, show(row(3)) + row(3).s, `0/20${b.mark}${b.ab}　p.1 から`); });   // 問題がまだ無い冊も抜かさない
+  reset(); W(20, 12); page(Z.no, 19, Z.end - 6); is('次の冊が無い', show(row(3)), '0/6'); page(Z.no, 20, Z.end); is('最後まで読んだ', show(row(3)) + row(3).s, `6/6完${z}　読了`);
+  W(21, 12); is('読む冊が無い日', show(row(3)), 'なし完'); is('読む冊が無い日は、ページを待たない', show(row(4)), 'なし完');
   is('読んだページは、この画面の入力を開く', row(3).form, true);
   // 今日の復習
   const rv = () => { const r = row(4); return `${show(r)}${r.list ? r.list.map((x) => ` ${x.name.slice(2)}${x.ng ? '×' : '残'}${x.left}`).join('') : ''}`; };
