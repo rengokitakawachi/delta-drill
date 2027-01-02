@@ -33,7 +33,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans JP"
 /* 制度：四角いボタン */
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
 .tabs button[aria-selected=true]{background:var(--pick);border-color:var(--pickl);font-weight:900}
-.tabs small{font-weight:400;font-size:12px;color:var(--mute);margin-left:6px}
+.tabs button{line-height:1.3}
+.tabs small{display:block;font-weight:400;font-size:11px;color:var(--mute);white-space:nowrap}
 .tabs small:empty{display:none}
 /* 表示の切り替え：文字だけ */
 .modes{display:flex;align-items:center;gap:0 6px;flex-wrap:wrap;margin:2px 0}
@@ -2181,7 +2182,7 @@ const SHEETS={
    '学生納付特例の申請は[[年度]]ごとにする'
   ]}
  ]},
- dantai:{title:'事務を代わりに行う団体',law:'⑦国年 2027年度版',secs:[
+ dantai:{title:'事務代行',law:'⑦国年 2027年度版',secs:[
   {h:'1 免除などの申請',p:'p.224〜225 法109条の2・109条の2の2',w:'申請を代わりにする2つの者の名称、できる申請、具体例と、申請があったとみなす日を書く。',n:8,items:[
    '全額免除の申請を代わりにする者：[[指定全額免除申請事務取扱者]]',
    {s:'全額免除のほかに代わりにできる申請：[[納付猶予]]'},
@@ -2771,7 +2772,7 @@ const BOOKS=[
  {k:'4',n:'④雇用',items:[['k_kihon','基本手当'],['k_ginou','技能習得手当・寄宿手当・傷病手当'],['k_konen','高年齢求職者給付金'],['k_tokurei','特例一時金'],['k_hiyatoi','日雇労働求職者給付金'],['k_shusoku','就業促進手当'],['k_kyoiku','教育訓練給付金'],['k_konenkei','高年齢雇用継続給付'],['k_kaigo','介護休業給付金'],['k_ikuji','育児休業給付金'],['k_shussei','出生時育児休業給付金'],['k_shien','出生後休業支援給付金'],['k_jitan','育児時短就業給付金']]},
  {k:'5',n:'⑤徴収',items:[['c_seiritsu','保険関係の成立と消滅'],['c_ikkatsu','保険関係の一括'],['c_gaisan','概算保険料と増加概算保険料'],['c_ennou','延納'],['c_kakutei','確定保険料と超過額の扱い'],['c_merit','メリット制'],['c_tokusoku','督促と延滞金'],['c_kumiai','労働保険事務組合']]},
  {k:'6',n:'⑥健保',items:[['h_kyokai','協会けんぽ'],['h_kumiai','健康保険組合'],['h_tekiyo','適用事業所'],['h_hiho','被保険者・適用除外'],['h_tokuso','資格の取得・喪失・確認'],['h_ninkei','任意継続・特例退職'],['h_fuyo','被扶養者'],['h_hoshu','報酬・標準報酬'],['h_kettei','標準報酬の決定・改定'],['h_ryoyo','療養の給付・一部負担金'],['h_iryokikan','保険医療機関・保険医'],['h_nyuin','入院時食事療養費・生活療養費'],['h_heiyo','保険外併用療養費'],['h_ryoyohi','療養費'],['h_houmon','訪問看護療養費'],['h_isou','移送費'],['h_shobyo','傷病手当金'],['h_maiso','埋葬料（費）'],['h_ichiji','出産育児一時金'],['h_teate','出産手当金'],['h_kazoku','家族給付'],['h_kogaku','高額療養費'],['h_gassan','高額介護合算療養費'],['h_soshitsu','資格喪失後の保険給付'],['h_chosei','調整・給付制限'],['h_hiyatoi','日雇特例被保険者'],['h_kokko','国庫負担・保険料率'],['h_hokenryo','保険料の徴収・免除・納付']]},
- {k:'7',n:'⑦国年',items:[['rourei','老齢基礎年金'],['furikae','振替加算'],['fuka','付加年金'],['shogai','障害基礎年金'],['izoku','遺族基礎年金'],['kafu','寡婦年金'],['shibou','死亡一時金'],['dattai7','脱退一時金'],['menjo','保険料免除'],['dantai','事務を代わりに行う団体']]},
+ {k:'7',n:'⑦国年',items:[['rourei','老齢基礎年金'],['furikae','振替加算'],['fuka','付加年金'],['shogai','障害基礎年金'],['izoku','遺族基礎年金'],['kafu','寡婦年金'],['shibou','死亡一時金'],['dattai7','脱退一時金'],['menjo','保険料免除'],['dantai','事務代行']]},
  {k:'8',n:'⑧厚年',items:[['tokubetsu','特別支給の老齢厚生年金'],['roukou','老齢厚生年金'],['kakyu','加給年金額'],['zaishoku','在職老齢年金'],['shogaikou','障害厚生年金'],['teate8','障害手当金'],['izokukou','遺族厚生年金'],['kafukasan','中高齢寡婦加算・経過的寡婦加算'],['dattai8','脱退一時金'],['bunkatsu','離婚時の年金分割']]},
   {k:'9',n:'⑨労一',items:[['r_toukei','統計の用語と率'],['r_chosa','統計調査の特徴']]},
  {k:'横',n:'横断',items:[['o_tokusoku','督促・延滞金'],['o_fufuku','不服申立て'],['o_jikou','時効'],['o_bassoku','罰則']]}
@@ -2808,14 +2809,16 @@ const mkLast=(t,k)=>mkHist(t,k).slice(-1);
 const GONE={rourei:['65#3']};
 const namer=t=>{const c={},g=GONE[t]||[];return a=>{let k;do{c[a]=(c[a]||0)+1;k=a+'#'+c[a]}while(g.includes(k));return k}};
 const KEYS={};for(const t in SHEETS){const nm=namer(t);KEYS[t]=SHEETS[t].secs.flatMap(x=>x.items.flatMap(i=>[...(typeof i==='string'?i:i.s).matchAll(/\[\[(.+?)\]\]/g)].map(m=>nm(m[1]))))}
-const tally=t=>{let ok=0,ng=0;KEYS[t].forEach(k=>{const v=mkLast(t,k);if(v==='1')ok++;else if(v==='0')ng++});return {ok,ng,n:KEYS[t].length}};
+const tally=t=>{let ok=0,ng=0,at=0;KEYS[t].forEach(k=>{const v=mkLast(t,k);if(!v)return;if(v==='1')ok++;else ng++;at=Math.max(at,M.d[t][k][1])});return {ok,ng,at,n:KEYS[t].length}};
+/* 一覧に出す正答率と最後にした日。正答率は切り捨て（全部○のときだけ100%） */
+const mkText=c=>c.ok+c.ng?`${Math.floor(c.ok*100/c.n)}%`+(c.at?' '+dayOf(c.at).slice(5).split('-').map(Number).join('/'):''):'';
 let nameOf=namer(S.t);
 const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
   const k=nameOf(a),v=S.m==='fill'?mkLast(S.t,k):'',given=S.m==='fill'&&M.only&&v==='1';
   if(given)return `<span class="b given">${a}</span>`;
   return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}">${a}</span>`});
 function paintMarks(){
-  document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.innerHTML=c.ok+c.ng?`${c.ok}/${c.n}`:''});
+  document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.textContent=mkText(c)});
   const c=KEYS[S.t]?tally(S.t):null;
   $('onlyng').textContent='×だけ解く'+(c&&c.ng?' '+c.ng:'');
   $('onlyng').setAttribute('aria-pressed',M.only);
