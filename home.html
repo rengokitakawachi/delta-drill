@@ -151,9 +151,6 @@ const EXAM={d:'2027-08-22',sure:false};
 /*CALC
   数え方は、ドリル（shaichi-ch1-2.html）と sheet（sheets.html）に合わせる。書くのは読んだページだけ。
   ドリルの今日の数・時間・読んだページが本体と同じになることを、scripts/check-home.mjs が確かめる。 */
-/* 土日のほかに、テキストの目標を休みの日の分にする日（国民の祝日。内閣府の公表）。次の年の分は、公表されたら足す */
-const HOLIDAYS=['2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23'];
-const PAGES={weekday:20,holiday:30};   // テキストを読む目標（2027-01-01 木下氏）
 const SP_STALE=3*3600e3, APP='shaichi-ch1-2.html', SHEET='sheets.html';
 const dayD=ms=>new Date((ms==null?Date.now():ms)-3*3600000);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -216,8 +213,9 @@ function plan(R,M){
   return {two,ng,range,read:Object.values(pg).some(g=>g.t)};
 }
 /* テキスト。最後に記録した冊を、読んでいる冊とみる。読み終えていれば次の番号の冊へ移る（アプリにまだ無い冊なら null）。
-   目標は平日と休みの日で変え、残りのページ（次の冊の分を含む）がそれより少なければ、残りのページ数にする。 */
-function reading(R){
+   G は運用表の今日の行にある範囲（goalsToday）。[{mark,p}] なら、そのページまで読めば終わり。目標のページ数は、前の日までに読んだ所からそこまで
+   （その前の冊が残っていれば、残りも足す）。[] なら読む範囲の無い日。null（計画がまだ無い・今日の行が無い）なら目標は出さず、1ページでも読めば終わり。 */
+function reading(R,G){
   const B=I.books.filter(b=>!b.kw), T=today(), max=(b,ok)=>{let m=0;const rd=R[b.no].read;for(const d in rd)if(ok(d))m=Math.max(m,(rd[d]||{}).p||0);return m};
   const after=b=>B.find(x=>+x.no===+b.no+1);
   const at=ok=>{
@@ -225,11 +223,14 @@ function reading(R){
     let b=l?l.b:B[0];while(b&&max(b,ok)>=b.end)b=after(b);
     return {b:b||null,p:b?max(b,ok):0,last:l&&l.b};
   };
-  const past=d=>d<T, a=at(past), nx=a.b&&after(a.b), w=dayD().getDay();
-  const rest=a.b?a.b.end-a.p+(nx?Math.max(0,nx.end-max(nx,past)):0):0;
-  const base=w===0||w===6||HOLIDAYS.includes(T)?PAGES.holiday:PAGES.weekday;
-  const now=B.reduce((n,b)=>n+Math.max(0,((R[b.no].read[T]||{}).p||0)-max(b,past)),0);
-  return {...at(d=>d<=T),now,goal:Math.min(base,rest)};
+  const past=d=>d<T, a=at(past), p0=b=>max(b,past), p1=b=>Math.max(p0(b),(R[b.no].read[T]||{}).p||0), sum=(l,f)=>l.reduce((n,x)=>n+f(x),0);
+  const now=sum(B,b=>p1(b)-p0(b)), t={...at(d=>d<=T),now};
+  const L=(G||[]).map(g=>{const b=B.find(b=>b.mark===g.mark);return b&&{b,p:Math.min(g.p,b.end)}});
+  if(!G||L.includes(undefined)) return {...t,goal:a.b?null:0,done:now>0||!a.b};
+  if(!L.length) return {...t,goal:0,done:true};
+  if(L.every(x=>p1(x.b)>=x.p)) return {...t,goal:now,met:true,done:true};
+  const first=Math.min(...L.map(x=>+x.b.no)), need=[...B.filter(b=>a.b&&+b.no>=+a.b.no&&+b.no<first).map(b=>({b,p:b.end})),...L];
+  return {...t,now:sum(need,x=>Math.max(0,Math.min(p1(x.b),x.p)-p0(x.b))),goal:sum(need,x=>Math.max(0,x.p-p0(x.b))),done:false};
 }
 /* 今日やること。上から順に1行ずつ。行を入れ替えるときは、この並びの関数を替える。
    t 題・s 添え書き（画面には出さず、読み上げに使う）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート・form 読んだページの入力を開く */
@@ -246,7 +247,7 @@ const ROWS=[
   },
   function text({T}){
     const b=T.b||T.last;
-    return {t:'テキストを読む',s:T.b?`${bookName(T.b)}　p.${T.p+1} から`:b?`${bookName(b)}　読了`:'',now:T.now,goal:T.goal,unit:'ページ',done:T.now>=T.goal,form:true};
+    return {t:'テキストを読む',s:T.b?`${bookName(T.b)}　p.${T.p+1} から`:b?`${bookName(b)}　読了`:'',now:T.now,goal:T.goal,v:T.goal===0&&!T.now&&!T.met?'なし':'',unit:'ページ',done:T.done,form:true};
   },
   function review({P,T}){
     const by=new Map(), add=(x,y)=>{const o=by.get(x.s)||{s:x.s,left:0,keys:new Set(),y:new Set()};x.keys.forEach(k=>{o.keys.add(k);if(y)o.y.add(k)});by.set(x.s,o)};
@@ -256,7 +257,7 @@ const ROWS=[
       const left=[...o.keys].filter(k=>!P.did(o.s,k)); goal+=o.keys.size; now+=o.keys.size-left.length;
       if(left.length){const ng=left.every(k=>o.y.has(k));list.push({name:sheetName(o.s),left:left.length,ng,href:sheetUrl(o.s,ng)})}
     }
-    const wait=!P.read&&T.goal>0;   // 今日のページを入れるまでは、範囲が決まらない
+    const wait=!P.read&&!T.done;   // 今日のページを入れるまでは、範囲が決まらない
     const r={t:'今日の復習',now,goal,unit:'空欄',done:!list.length&&!wait,list:list.length>1?list:null};
     r.s=list.length>1?`残り ${list.length}枚`:list.length?list[0].name+(list[0].ng?'　×'+list[0].left:''):wait?'今日のページを入れると出ます':'';
     r.form=!list.length&&wait;r.href=list.length?list[0].href:SHEET;
@@ -264,9 +265,9 @@ const ROWS=[
     return r;
   },
 ];
-function todo(R,M){
+function todo(R,M,G){
   const P=plan(R,M), d=dayOf(Date.now()); P.did=(s,k)=>{const r=(M[s.k]||{})[k];return !!r&&!!r[0]&&dayOf(r[1])===d};
-  const rows=ROWS.map(f=>f({R,P,T:reading(R)})); rows.forEach(r=>{if(r.goal===0&&!r.v)r.v='なし'});
+  const rows=ROWS.map(f=>f({R,P,T:reading(R,G)})); rows.forEach(r=>{if(r.goal===0&&r.v==null)r.v='なし'});
   return {rows,done:rows.filter(r=>r.done).length,next:rows.findIndex(r=>!r.done)};
 }
 function sheetSec(cloud,d=dayOf(Date.now())){
@@ -323,8 +324,8 @@ function drawWeek(W,sp){
 }
 function drawRows(D){
   const body=(r,i)=>`<span class="n">${r.done?'✓':i+1}</span><span class="t">${r.t}</span>`
-    +`<span class="v">${r.v?`<b class="w">${r.v}</b>`:r.done?`${r.now}${r.unit} <b class="w">完</b>`:`<b>${r.now}</b> / ${r.goal}${r.unit}`}</span>`;
-  const label=r=>[r.t,r.v||(r.done?'完、'+r.now+r.unit:`${r.goal}${r.unit}のうち${r.now}${r.unit}`)].concat(r.s).filter(Boolean).join('、');
+    +`<span class="v">${r.v?`<b class="w">${r.v}</b>`:r.done?`${r.now}${r.unit} <b class="w">完</b>`:`<b>${r.now}</b>${r.goal==null?'':' / '+r.goal}${r.unit}`}</span>`;
+  const label=r=>[r.t,r.v||(r.done?'完、'+r.now+r.unit:(r.goal==null?'':`${r.goal}${r.unit}のうち`)+r.now+r.unit)].concat(r.s).filter(Boolean).join('、');
   const f=document.activeElement&&document.activeElement.dataset.i;
   D.rows.forEach((r,i)=>{
     const c=`class="row${r.done?' done':i===D.next?' next':''}" aria-label="${esc(label(r))}"`;
@@ -415,6 +416,12 @@ function planOf(p){
 const inNow=o=>typeof o.from==='string'&&!!o.from&&(to=>today().slice(0,o.from.length)>=o.from&&today().slice(0,to.length)<=to)(typeof o.to==='string'&&o.to?o.to:o.from);
 /* goal:{mark,p} のページまで読んでいるか */
 const reached=(g,max)=>!!g&&typeof g.p==='number'&&max(g.mark)>=g.p;
+/* 運用表の今日の行（from がその日の、1日だけの行）にあるテキストの範囲。範囲の無い日は []。計画か今日の行が無いか、範囲を読めなければ null */
+function goalsToday(d){
+  const flat=l=>objs(l).flatMap(o=>o.type==='fold'?flat(o.body):o.type==='rows'?objs(o.rows):[]), T=today();
+  const L=d?flat(d.operation).filter(x=>x.from===T&&(!x.to||x.to===T)):[], G=L.map(x=>x.goal).filter(g=>g!=null);
+  return L.length&&G.every(g=>typeof g.mark==='string'&&typeof g.p==='number')?G:null;
+}
 const SEC={
   card:o=>`<div class="box">${objs(o.items).map(x=>`<div class="i"><b>${tx(x.t)}</b>${tx(x.s)&&`<small>${tx(x.s)}</small>`}</div>`).join('')}</div>`,
   /* 短い値は折り返さない。長い文のある列は左にそろえる */
@@ -440,6 +447,11 @@ function planView(code,live,kept,busy){
   return {msg:busy?'接続中…':'通信できません'};
 }
 /*/PLAN*/
+/* 今日の範囲。計画の画面と同じ計画を使う */
+function goalsNow(){
+  const c=code(), k=js(ls(PLKEY));
+  return goalsToday(planView(c,cached?null:cloud,k&&k.c===c?k:null,!!state).d);
+}
 const tabOf=()=>TABS.find(t=>'#'+t===location.hash)||'';
 /* 残した計画は、それを読んだ同期コードと組にする。コードが外れるか替わったら消す */
 function drawPlan(){
@@ -449,7 +461,7 @@ function drawPlan(){
   if(p&&planOf(p)){const n=JSON.stringify({c,at:p.at,v:p.v,json:p.json});if(n!==raw)try{localStorage.setItem(PLKEY,n)}catch(e){}}
   const t=tabOf(); if(!t){put('pv','');return}
   const v=planView(c,cached?null:cloud,kept,!!state);
-  const max=m=>{const b=I&&I.books.find(x=>x.mark===m);return b?readMax(recOf(b,cloud)):0};
+  const max=m=>{const b=I&&I.books.find(x=>x.mark===m), p=b?readMax(recOf(b,cloud)):0;return b&&p>=b.end?Infinity:p};   // 冊の終わりまで読めば、計画がその先の参考資料までの行も読了
   const was=new Set([...$('pv').querySelectorAll('[open]>summary')].map(e=>e.textContent));
   put('pv',(v.msg?`<div class="msg" role="status">${v.msg}${v.ask?'<button type="button">同期コードを入れる</button>':''}</div>`:'')+(v.d?planHtml(v.d[t],max)+(v.at?`<p class="note at">${v.at} 時点の計画</p>`:''):''));
   $('pv').querySelectorAll('summary').forEach(e=>{if(was.has(e.textContent))e.parentNode.open=true});
@@ -476,7 +488,7 @@ function render(){
   put('exam',left>=0?`試験まで<b>${left}</b>日${EXAM.sure?'':'（見込み）'}`:'');
   if(!I) return;
   const R={};I.books.forEach(b=>R[b.no]=recOf(b,cloud));
-  drawRows(todo(R,marksOf(cloud)));
+  drawRows(todo(R,marksOf(cloud),goalsNow()));
   drawWeek(week(R,cloud),studyplus(cloud));
   drawText(R);
   drawRd();
