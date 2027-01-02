@@ -59,6 +59,15 @@ h2{font-size:15px}
 .sum b{color:var(--ink);font-size:16px}
 .sum span{white-space:nowrap;margin-right:1em}
 .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}.hd .sum{margin-top:0}.hd .sum span:last-child{margin-right:0}
+.hd button{margin-left:auto;min-height:36px;padding:0 4px;font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.news a{display:block;padding:7px 16px;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+.news a:first-child{border-top:0}
+.news a:visited{color:var(--mute)}
+.news small{display:block;font-size:12px;color:var(--mute)}
+.news p{padding:9px 16px;font-size:14px;color:var(--mute)}
+.news h3{padding:8px 16px 2px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.news h3+a{border-top:0}
+#past{margin-top:10px}#past[hidden]{display:none}
 .bars{display:flex;margin-top:8px}
 .bars button{flex:1;padding:4px 0;border-radius:8px;text-align:center;font-size:12px;line-height:1.5;color:var(--mute)}
 .bars button[aria-pressed=true]{background:var(--track);color:var(--ink)}
@@ -82,6 +91,7 @@ h2{font-size:15px}
   <div class="warn" id="warn" role="status" hidden><span id="wt"></span><button type="button" id="code" hidden>同期コードを入れる</button></div>
   <h1>今日やること<span id="cnt"></span></h1>
   <div class="list" id="list"></div>
+  <section id="news" hidden><div class="hd"><h2>統計・白書の記事</h2><button type="button" id="more" aria-expanded="false" aria-controls="past">過去の記事</button></div><div class="list news" id="now"></div><div class="list news" id="past" hidden></div></section>
   <section><div class="hd"><h2>学習時間</h2><p class="sum" id="sum" aria-live="polite"></p></div><div class="bars" id="bars"></div><div class="lg" id="lg"></div></section>
   <section id="text"><h2>テキストの進み</h2><div id="read"></div></section>
   <nav class="nav"><a href="shaichi-ch1-2.html">ドリルの問題集</a><a href="sheets.html">sheet の一覧</a></nav>
@@ -281,7 +291,21 @@ function drawText(R){
   $('text').hidden=!end.length&&!on.length;
   put('read',(on.length?on:[null]).map((x,i)=>`<p class="sum">${!i&&fin?`<span>${fin} 読了</span>`:''}${x?`<span>${x.b.mark} <b>p.${x.m}</b> / ${x.b.end}</span>`:''}</p>${x?`<span class="bar"><i style="width:${x.m/x.b.end*100}%"></i></span>`:''}`).join(''));
 }
+/* 統計・白書の記事（data/news.json）。今日の日付の分を出し、過去の分は新しい順。先の日の分は出さない */
+let N=null, past=false;
+const newsOn=d=>({now:N.filter(x=>x.date===d),old:N.filter(x=>x.date<d).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)});
+function drawNews(){
+  if(!N) return;
+  const {now,old}=newsOn(today()), md=d=>d.split('-').map(Number).join('/');
+  const a=x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}<small>${esc(x.theme)}・${esc(x.media)} ${md(x.published)}</small></a>`;
+  $('news').hidden=!now.length&&!old.length;
+  put('now',now.length?now.map(a).join(''):'<p>次の記事は準備中</p>');
+  $('more').hidden=!old.length;$('more').setAttribute('aria-expanded',past);$('more').textContent=past?'過去の記事を閉じる':'過去の記事';
+  $('past').hidden=!past||!old.length;
+  put('past',past?old.map((x,i)=>(i&&old[i-1].date===x.date?'':`<h3>${md(x.date.slice(5))}</h3>`)+a(x)).join(''):'');
+}
 function render(){
+  drawNews();
   const e=EXAM.d.split('-').map(Number), n=dayD(), left=Math.round((new Date(e[0],e[1]-1,e[2])-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/86400000);
   $('day').textContent=`${n.getMonth()+1}月${n.getDate()}日（${'日月火水木金土'[n.getDay()]}）`;
   put('exam',left>=0?`試験まで<b>${left}</b>日${EXAM.sure?'':'（見込み）'}`:'');
@@ -319,6 +343,7 @@ async function load(){
   }catch(e){clearTimeout(late);loading=false;st('','同期できません。'+ONLY)}
 }
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){open[b.dataset.i]=!open[b.dataset.i];render()}});
+$('more').addEventListener('click',()=>{past=!past;drawNews()});
 $('bars').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick=pick===b.dataset.d?'':b.dataset.d;render()});
 $('code').addEventListener('click',()=>{const c=(prompt('アプリと同じ同期コードを入れてください')||'').trim();if(!c)return;try{localStorage.setItem('sync_code',c)}catch(e){}connect()});
 /* ホーム画面のリンクに付いた設定を受け取る（ドリルの adoptCodeFromURL と同じ。手元の設定は黙って替えない） */
@@ -326,6 +351,7 @@ $('code').addEventListener('click',()=>{const c=(prompt('アプリと同じ同�
  if(c&&c!==code()&&(!code()||confirm('同期コードを、リンクに含まれているものに切り替えますか？')))set('sync_code',c);
  for(const [p,k] of [['ov','obsidian_vault'],['of','obsidian_folder'],['om','obsidian_mode']])if(q.get(p)&&!ls(k))set(k,q.get(p))}
 fetch('data/home.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{I=d;render()}).catch(()=>{$('warn').hidden=false;$('wt').textContent='読み込めませんでした。通信を確かめて、開き直してください。'});
+fetch('data/news.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{N=d;drawNews()}).catch(()=>{$('news').hidden=false;$('more').hidden=true;$('now').innerHTML='<p>記事を読み込めませんでした</p>'});
 connect();
 /* ドリルや sheet から戻ったとき・日付が変わったときに数え直す */
 addEventListener('pageshow',e=>{if(e.persisted)render()});

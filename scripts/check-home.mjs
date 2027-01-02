@@ -211,4 +211,15 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   // 前の日の状態を持たない古い記録（1回だけ・何回か）
   reset(); W(20, 12); store.sheetMarks = JSON.stringify({l_kaiko: {[sh('l_kaiko').keys[0]]: ['11', now]}, l_heikin: {[sh('l_heikin').keys[0]]: ['1', now - 864e5]}}); is('前の形の記録', `${two().split(',')[0]} ${ng()}`, 'l_heikin ');
 }
+// 統計・白書の記事（data/news.json）。載せてよい項目だけか、先の日の分を出さないか
+{
+  const N = JSON.parse(readFileSync('data/news.json', 'utf8')), keys = 'date,theme,title,media,published,url';
+  for (const x of N) if (Object.keys(x).join() !== keys || Object.values(x).some((v) => !v) || !/^\d{4}-\d\d-\d\d$/.test(x.date) || !/^\d{4}-\d\d(-\d\d)?$/.test(x.published) || !/^https:\/\//.test(x.url)) fail(`data/news.json の形が違う：${x.date} ${x.title}`);
+  if (new Set(N.map((x) => x.url)).size !== N.length) fail('data/news.json に同じ記事が2つある');
+  const H = vm.createContext({N}); vm.runInContext(line(home, /const newsOn=.*/).replace('const', 'var'), H);
+  for (const d of ['2000-01-01', ...new Set(N.map((x) => x.date)), '2999-01-01']) {
+    const {now, old} = H.newsOn(d);
+    if (now.some((x) => x.date !== d) || old.some((x, i) => x.date >= d || (i && old[i - 1].date < x.date)) || now.length + old.length !== N.filter((x) => x.date <= d).length) fail(`記事の出し方が違う：${d}`);
+  }
+}
 console.log(`PASS home: 索引は今の中身と一致。仮の記録で ${n}個の数がドリル・sheet の画面と同じ（今日やることの4つの行を含む）`);
