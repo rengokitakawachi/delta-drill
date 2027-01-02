@@ -89,6 +89,40 @@ h2{font-size:15px}
 .nav{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:28px}
 .nav a{grid-column:span 2;display:grid;place-items:center;min-height:48px;background:var(--paper);border:1px solid var(--edge);border-radius:12px;font-weight:700;font-size:14px}
 .nav a:nth-child(-n+2){grid-column:span 3}
+/* 計画の画面（roadmap・plan・operation） */
+.pl h2{font-size:16px;margin:24px 0 8px}
+.pl .back{display:inline-flex;align-items:center;min-height:44px;padding-right:16px;color:var(--mute);font-size:14px}
+.tabs{display:flex;background:var(--track);border-radius:10px;padding:3px}
+.tabs a{flex:1;display:grid;place-items:center;min-height:42px;border-radius:8px;font-weight:700;font-size:14px;color:var(--mute)}
+.tabs [aria-current]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px #0002}
+.box{background:var(--paper);border-radius:14px;box-shadow:0 1px 3px #0002;overflow:hidden}
+.box+.box,.note+.box{margin-top:12px}
+.box .i{padding:10px 14px;border-top:1px solid var(--line)}
+.box>.i:first-child{border-top:0}
+.pl small{display:block;font-size:13px;color:var(--mute)}
+.note{margin:6px 4px 0;font-size:13px;color:var(--mute)}.at{margin-top:18px}
+.grid{display:grid;grid-template-columns:minmax(30px,max-content) 1fr max-content}
+.grid>.i{grid-column:1/-1;display:grid;grid-template-columns:subgrid;column-gap:12px;align-items:baseline}
+.pl .k{font-weight:700}.pl .lv{color:var(--c1)}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--edge);border-radius:6px;padding:0 6px}
+.ok{color:var(--ok);font-weight:700}
+.pl .cur{background:var(--next);color:#fff;border-color:transparent}
+.cur small,.cur .tag,.cur .ln span{color:var(--nexts)}.cur .tag{border-color:currentColor}.cur .ok{color:#8fe0b0}
+.mh{display:flex;gap:12px;align-items:baseline;font-weight:700}.mh span:nth-child(2){flex:1}.mh span:last-child:nth-child(3){font-size:13px}
+.ln{display:flex;gap:12px;align-items:baseline}.ln span{flex:none;font-size:13px;color:var(--mute)}.ln span:first-child{min-width:30px}.ln p{flex:1}
+.tw{overflow-x:auto}
+.pl table{width:100%;border-collapse:collapse;font-size:14px}
+.pl td,.pl th{padding:8px 14px;border-top:1px solid var(--line);text-align:right;vertical-align:baseline}
+.pl tr:first-child>*{border-top:0}.pl th{font-size:13px;color:var(--mute)}.pl tr>:first-child{text-align:left}.pl .last td:last-child{font-weight:700}.pl .nw{white-space:nowrap}.pl td.l,.pl th.l{text-align:left}
+.pl ul{padding:8px 14px 8px 32px}.pl li{padding:3px 0}
+.pl summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:8px 14px;font-weight:700;cursor:pointer;list-style:none}
+.pl summary::-webkit-details-marker{display:none}
+.pl summary:focus-visible{outline-offset:-4px}
+.pl summary i{flex:none;font-style:normal;color:var(--mute)}
+.pl summary i::after{content:"開く ›"}.pl [open]>summary i::after{content:"閉じる"}
+.in{border-top:1px solid var(--line)}.in .box{border-radius:0;box-shadow:none}.in h2{margin:0;padding:12px 14px 0;font-size:14px}.in .note{margin:0;padding:0 14px 10px}.in .box+.box,.in .note+.box{margin:0;border-top:1px solid var(--line)}
+.msg{margin-top:16px;padding:14px;background:var(--paper);border-radius:14px;font-size:14px}
+.msg button{display:block;min-height:44px;margin-top:10px;padding:0 14px;border:1px solid var(--edge);border-radius:8px;font-weight:700}
 @media(max-width:359px){.row{padding:4px 10px;gap:8px}.v{font-size:12px}.v b{font-size:18px}.sub a{padding:6px 10px 6px 44px}}
 @media(min-width:700px){.nav{grid-template-columns:repeat(5,1fr)}.nav a:nth-child(n){grid-column:auto}main{padding:calc(36px + env(safe-area-inset-top)) 48px 40px}.row{padding:4px 24px;gap:16px}.sub a{padding:6px 24px 6px 66px}.bars button{font-size:13px}.lg{min-height:20px}}
 </style>
@@ -104,7 +138,12 @@ h2{font-size:15px}
   <section id="news" hidden><div class="hd"><h2>統計・白書の記事</h2><button type="button" id="more" aria-expanded="false" aria-controls="past">過去の記事</button></div><div class="list news" id="now"></div><div class="list news" id="past" hidden></div></section>
   <section><div class="hd"><h2>学習時間</h2><p class="sum" id="sum" aria-live="polite"></p></div><div class="bars" id="bars"></div><div class="lg" id="lg"></div></section>
   <section id="text"><h2>テキストの進み</h2><div id="read"></div></section>
-  <nav class="nav"><a href="shaichi-ch1-2.html">drill</a><a href="sheets.html">sheet</a><a href="https://github.com/rengokitakawachi/delta-study/blob/main/systems/delta/roadmap/delta_roadmap_2027.md" target="_blank" rel="noopener noreferrer">roadmap</a><a href="https://github.com/rengokitakawachi/delta-study/blob/main/systems/delta/plan/2027_59th_sharoshi_exam_plan.md" target="_blank" rel="noopener noreferrer">plan</a><a href="https://github.com/rengokitakawachi/delta-study/blob/main/systems/delta/operations/active_operations.md" target="_blank" rel="noopener noreferrer">operation</a></nav>
+  <nav class="nav"><a href="shaichi-ch1-2.html">drill</a><a href="sheets.html">sheet</a><a href="#roadmap">roadmap</a><a href="#plan">plan</a><a href="#operation">operation</a></nav>
+</main>
+<main class="pl" id="pl" hidden>
+  <a class="back" href="#">‹ Home</a>
+  <nav class="tabs" id="tabs"><a href="#roadmap">roadmap</a><a href="#plan">plan</a><a href="#operation">operation</a></nav>
+  <div id="pv"></div>
 </main>
 <script>
 /* 試験日。公示（例年4月）が出たら日付を直し、sure を true にする */
@@ -267,7 +306,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hm=m=>m<60?m+'分':Math.floor(m/60)+'時間'+(m%60?m%60+'分':'');
 const clock=ms=>{const d=new Date(ms),t=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');return ymd(dayD(ms))===today()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t};
-let I=null, cloud=null, pick='', open={}, drawn={};
+let I=null, cloud=null, cached=false, pick='', open={}, drawn={};
 const put=(id,h)=>{if(drawn[id]!==h){drawn[id]=h;$(id).innerHTML=h}};
 /* 7日間の棒。押すと、その日の合計と内訳を出す（もう一度押すと戻る） */
 function drawWeek(W,sp){
@@ -361,8 +400,77 @@ function drawNews(){
   $('past').hidden=!past||!old.length;
   put('past',past?old.map((x,i)=>(i&&old[i-1].date===x.date?'':`<h3>${md(x.date.slice(5))}</h3>`)+a(x)).join(''):'');
 }
+/*PLAN*/
+/* 計画の画面（2027-01-02）。クラウドの delta_plan:{at:計画が変わった時刻, v:1, json:文字列} を読んで出す。中身はこのリポジトリに置かない。
+   json は {roadmap:[節…], plan:[節…], operation:[節…]}。節は h（見出し）・note（下の小さい文）と、type ごとの中身を持つ。
+   値はすべて文字として出す。知らない type は飛ばす。 */
+const PLKEY='dd_plan_v1', TABS=['roadmap','plan','operation'];
+const arr=x=>Array.isArray(x)?x:[], objs=x=>arr(x).filter(o=>o&&typeof o==='object'), tx=x=>typeof x==='string'||typeof x==='number'?esc(x):'';
+/* 読めなければ null */
+function planOf(p){
+  const d=p&&p.v===1&&typeof p.json==='string'?js(p.json):null;
+  return d&&TABS.every(t=>Array.isArray(d[t]))?d:null;
+}
+/* from〜to（両端を含む）に今日が入るか。月だけ（2027-01）でもよい */
+const inNow=o=>typeof o.from==='string'&&!!o.from&&(to=>today().slice(0,o.from.length)>=o.from&&today().slice(0,to.length)<=to)(typeof o.to==='string'&&o.to?o.to:o.from);
+/* goal:{mark,p} のページまで読んでいるか */
+const reached=(g,max)=>!!g&&typeof g.p==='number'&&max(g.mark)>=g.p;
+const SEC={
+  card:o=>`<div class="box">${objs(o.items).map(x=>`<div class="i"><b>${tx(x.t)}</b>${tx(x.s)&&`<small>${tx(x.s)}</small>`}</div>`).join('')}</div>`,
+  /* 短い値は折り返さない。長い文のある列は左にそろえる */
+  table:o=>{
+    const R=[arr(o.head),...arr(o.rows).map(arr)], long=i=>R.some(r=>tx(r[i]).length>12);
+    const tr=(r,g)=>r.length?`<tr>${r.map((c,i)=>`<${g} class="${tx(c).length>8?'':'nw'}${long(i)?' l':''}">${tx(c)}</${g}>`).join('')}</tr>`:'';
+    return `<div class="box"><div class="tw"><table${o.strong===true?' class="last"':''}>${R.map((r,i)=>tr(r,i?'td':'th')).join('')}</table></div>${tx(o.foot)&&`<div class="i"><small>${tx(o.foot)}</small></div>`}</div>`;
+  },
+  rows:(o,max)=>`<div class="box grid">${objs(o.rows).map(x=>`<div class="i${inNow(x)?' cur':''}"><span class="k${/^L\d/.test(x.k)?' lv':''}">${tx(x.k)}</span><span>${tx(x.t)}${tx(x.s)&&`<small>${tx(x.s)}</small>`}</span>${reached(x.goal,max)?'<span class="ok">✓ 読了</span>':tx(x.tag)?`<span class="tag">${tx(x.tag)}</span>`:'<span></span>'}</div>`).join('')}</div>`,
+  months:o=>`<div class="box">${objs(o.rows).map(x=>`<div class="i${inNow(x)?' cur':''}"><div class="mh"><span>${tx(x.k)}</span><span>${tx(x.t)}</span>${inNow(x)?'<span>今月</span>':''}</div>${objs(x.lines).map(l=>`<div class="ln"><span>${tx(l.k)}</span><p>${tx(l.t)}</p><span>${tx(l.v)}</span></div>`).join('')}</div>`).join('')}</div>`,
+  list:o=>`<div class="box"><ul>${arr(o.items).map(x=>`<li>${tx(x)}</li>`).join('')}</ul></div>`,
+};
+const secHtml=(o,max)=>Object.hasOwn(SEC,o.type)?(tx(o.h)&&`<h2>${tx(o.h)}</h2>`)+SEC[o.type](o,max)+(tx(o.note)&&`<p class="note">${tx(o.note)}</p>`):'';
+const planHtml=(list,max)=>objs(list).map(o=>o.type==='fold'?`<details class="box"><summary>${tx(o.h)}<i></i></summary><div class="in">${objs(o.body).map(x=>secHtml(x,max)).join('')}</div></details>`:secHtml(o,max)).join('');
+const atText=ms=>{const d=new Date(ms);return typeof ms==='number'&&!isNaN(d)?`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`:''};
+/* 何を出すか。live：クラウドの中身（読めていなければ null）・kept：この端末に残した最後の分・busy：接続中 */
+function planView(code,live,kept,busy){
+  if(!code) return {msg:'同期コードを入れると見られます',ask:true};
+  if(live&&!live.delta_plan) return {msg:'計画はまだ届いていません'};
+  const p=live?live.delta_plan:kept, d=planOf(p);
+  if(live&&!d) return {msg:'計画を読めませんでした'};
+  if(d) return {d,at:atText(p.at),msg:live||busy?'':'通信できません'};
+  return {msg:busy?'接続中…':'通信できません'};
+}
+/*/PLAN*/
+const tabOf=()=>TABS.find(t=>'#'+t===location.hash)||'';
+/* 残した計画は、それを読んだ同期コードと組にする。コードが外れるか替わったら消す */
+function drawPlan(){
+  const c=code(), raw=ls(PLKEY); let kept=js(raw);
+  if(raw!==null&&(!kept||!c||kept.c!==c)){kept=null;try{localStorage.removeItem(PLKEY)}catch(e){}}
+  const p=c&&cloud&&!cached&&cloud.delta_plan;
+  if(p&&planOf(p)){const n=JSON.stringify({c,at:p.at,v:p.v,json:p.json});if(n!==raw)try{localStorage.setItem(PLKEY,n)}catch(e){}}
+  const t=tabOf(); if(!t){put('pv','');return}
+  const v=planView(c,cached?null:cloud,kept,!!state);
+  const max=m=>{const b=I&&I.books.find(x=>x.mark===m);return b?readMax(recOf(b,cloud)):0};
+  const was=new Set([...$('pv').querySelectorAll('[open]>summary')].map(e=>e.textContent));
+  put('pv',(v.msg?`<div class="msg" role="status">${v.msg}${v.ask?'<button type="button">同期コードを入れる</button>':''}</div>`:'')+(v.d?planHtml(v.d[t],max)+(v.at?`<p class="note at">${v.at} 時点の計画</p>`:''):''));
+  $('pv').querySelectorAll('summary').forEach(e=>{if(was.has(e.textContent))e.parentNode.open=true});
+}
+/* #roadmap・#plan・#operation のときだけ計画の画面にする。Home に戻ったら、元の位置に戻す */
+let homeY=0, tabWas='';
+function route(){
+  const t=tabOf(), m=document.querySelector('main');
+  if(t&&!tabWas) homeY=scrollY;
+  m.hidden=!!t;$('pl').hidden=!t;document.title=t||TITLE;
+  $('tabs').querySelectorAll('a').forEach(a=>{if(a.hash==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(t!==tabWas){put('pv','');drawPlan();scrollTo(0,t?0:homeY)}
+  tabWas=t;
+}
+const TITLE=document.title;
+/* タブの切り替えは履歴に積まず、「戻る」で Home に戻るようにする */
+$('pl').addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault();location.replace(a.getAttribute('href'))}});
+$('pv').addEventListener('click',e=>{if(e.target.closest('.msg button'))$('code').click()});
+addEventListener('hashchange',route);
 function render(){
-  drawNews();
+  drawNews();drawPlan();
   const e=EXAM.d.split('-').map(Number), n=dayD(), left=Math.round((new Date(e[0],e[1]-1,e[2])-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/86400000);
   $('day').textContent=`${n.getMonth()+1}月${n.getDate()}日（${'日月火水木金土'[n.getDay()]}）`;
   put('exam',left>=0?`試験まで<b>${left}</b>日${EXAM.sure?'':'（見込み）'}`:'');
@@ -407,7 +515,7 @@ function connect(){
   st('接続中…');
   if(!ready){load();return}
   unsub=firebase.firestore().collection('sync').doc(c).onSnapshot(s=>{
-    cloud=(s.exists&&s.data())||{};st('');send();
+    cloud=(s.exists&&s.data())||{};cached=!!(s.metadata&&s.metadata.fromCache);st('');send();
   },()=>st('','同期できません。'+ONLY));
 }
 async function load(){
@@ -430,7 +538,7 @@ $('code').addEventListener('click',()=>{const c=(prompt('アプリと同じ同�
  for(const [p,k] of [['ov','obsidian_vault'],['of','obsidian_folder'],['om','obsidian_mode']])if(q.get(p)&&!ls(k))set(k,q.get(p))}
 fetch('data/home.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{I=d;render();send()}).catch(()=>{$('warn').hidden=false;$('wt').textContent='読み込めませんでした。通信を確かめて、開き直してください。'});
 fetch('data/news.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{N=d;drawNews()}).catch(()=>{$('news').hidden=false;$('more').hidden=true;$('now').innerHTML='<p>記事を読み込めませんでした</p>'});
-connect();
+route();connect();
 /* ドリルや sheet から戻ったとき・日付が変わったときに数え直す */
 addEventListener('pageshow',e=>{if(e.persisted)render()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){render();retry()}});
