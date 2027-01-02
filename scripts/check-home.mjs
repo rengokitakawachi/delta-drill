@@ -222,6 +222,33 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); page('01', 20, 88);
   const P0 = plan(), want = (() => { const u = new Set(); for (const x of [...P0.ng, ...P0.range]) x.keys.forEach((k) => u.add(x.s.k + k)); return u.size; })();
   is('範囲と×を合わせる', `${row(4).now}/${row(4).goal} ${lf()}`, `0/${new Set([...P0.ng, ...P0.range].map((x) => x.s.k)).size} ${want}`); if (row(4).names.length < 2) fail('2枚以上の試しになっていない');
+  // 復習から開いたシートに出す節。sheet の側の読み方で、渡した番号の節の空欄を取り出して照らす
+  const Q = vm.createContext({}); vm.runInContext(sheet.slice(sheet.indexOf('const SHEETS={'), sheet.indexOf('\n};', sheet.indexOf('const SHEETS={')) + 3) + ['GONE', 'namer', 'KEYS', 'secKeys', 'secArg'].map((w) => line(sheet, new RegExp(`const ${w}=.*`))).join('\n'), Q);
+  const opened = (k) => { const x = row(4).names.find((x) => x.href.includes(`?t=${k}&`) || x.href.endsWith(`?t=${k}`)); if (!x) return null; const sec = new URLSearchParams(x.href.split('?')[1]).get('sec'); return {sec, ng: /&ng=1/.test(x.href), keys: vm.runInContext(`(a=>a?secKeys('${k}',a):KEYS['${k}'])(secArg('${k}',${JSON.stringify(sec)}))`, Q)}; };
+  for (const x of I.sheets) is(`「${x.n}」の空欄の並び`, vm.runInContext(`KEYS['${x.k}'].join()`, Q), x.keys.join());
+  { const so = sh('n_sonota'), ix = so.sec.findIndex((c) => c.slice(1).some(([f]) => f === 265)), from = so.sec.slice(0, ix).reduce((a, c) => a + c[0], 0), nine = so.keys.slice(from, from + so.sec[ix][0]).join();
+    const day = () => { reset(); W(1, 12); S7.slice(0, 2).forEach((k) => full(k)); W(2, 12); page('07', 1, 248); page('07', 2, 277); };
+    day(); let o = opened('n_sonota'); is('「その他」で出す節', `${o.sec} ${o.keys.join()} ${o.ng}`, `${ix} ${nine} false`);
+    put('n_sonota', '1', (i) => i === from); is('1つ解いた後も同じ節', `${opened('n_sonota').sec} ${opened('n_sonota').keys.join()}`, `${ix} ${nine}`);
+    put('n_sonota', '0', (i) => i === from); page('07', 2, 282); is('×を付けて先へ読んだ後も、節が残る', opened('n_sonota').keys.join().includes(nine), true);
+    // 範囲と持ち越しの×が別の節にある。片方を解き終えても、両方の節が出たまま
+    day(); W(1, 12); put('n_sonota', '0', (i) => i === 0); W(2, 12); o = opened('n_sonota'); is('範囲と×が別の節', `${o.sec} ${o.ng}`, `0,${ix} false`);
+    put('n_sonota', '1', (i) => i >= from && i < from + so.sec[ix][0]); o = opened('n_sonota'); is('範囲を解き終えた後', `${o.sec} ${o.ng}`, `0,${ix} true`);
+    // ×だけのシートは、節を絞らない
+    page('07', 2, 248); o = opened('n_sonota'); is('×だけのシート', `${o.sec} ${o.ng}`, 'null true'); }
+  // どの冊をどこまで読んだ日でも、対象の空欄はすべて出す節に入り、対象の空欄の無い節は出さない
+  for (const b of I.books.filter((x) => !x.kw)) for (let p = 7; p < b.end; p += 23) {
+    reset(); W(1, 12); end(b.no === '07' ? '06' : '07'); list(b.no).forEach((k, i) => i % 3 || put(k, '0', (j) => j % 5 === 0)); page(b.no, 1, p); W(2, 12); page(b.no, 2, p + 20);
+    const P = plan();
+    for (const s of new Set([...P.ng, ...P.range].map((x) => x.s))) {
+      const ks = [...P.ng, ...P.range].filter((x) => x.s === s).flatMap((x) => x.keys), o = opened(s.k); n++;
+      if (!o) fail(`${s.n} が復習に出ない`);
+      if (ks.some((k) => !o.keys.includes(k))) fail(`「${s.n}」で、復習の空欄が出す節に入っていない`);
+      if (o.sec) { let i = 0; const S = o.sec.split(','); s.sec.forEach(([c], j) => { const kk = s.keys.slice(i, i += c); if (S.includes(String(j)) !== kk.some((k) => ks.includes(k))) fail(`「${s.n}」の節 ${j + 1} の出し方が違う`); }); }
+    }
+  }
+  is('今日の sheet は全部の節', (() => { reset(); W(1, 12); end('07'); W(2, 12); return todo().rows[0].list.map((x) => x.href).join(); })(), S7.slice(0, 2).map((k) => `sheets.html?t=${k}`).join());
+  for (const [v, want] of [[null, 'null'], ['', 'null'], ['99', 'null'], ['a,-1', 'null'], ['9,9,x', '[9]'], [[...sh('n_sonota').sec.keys()].join(), 'null']]) is(`&sec=${v}`, vm.runInContext(`JSON.stringify(secArg('n_sonota',${JSON.stringify(v)}))`, Q), want);
   // 名前の行と読み上げは、シートの名前か枚数だけ。空欄の数を出さない
   vm.runInContext((line(home, /const esc=.*/) + line(home, /const nameRow=.*/)).replace(/const /g, 'var '), H);
   const onlyName = (w) => { for (const r of todo().rows) { const L = r.names || r.list || []; if (!L.length) continue; H.L = L;

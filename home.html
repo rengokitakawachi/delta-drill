@@ -247,7 +247,9 @@ function reading(R,G){
 }
 /* 今日やること。上から順に1行ずつ。行を入れ替えるときは、この並びの関数を替える。
    t 題・s 添え書き（画面には出さず、読み上げに使う）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート・names 行の下にいつも名前を出すシート・form 読んだページの入力を開く */
-const sheetUrl=(s,ng)=>`${SHEET}?t=${s.k}${ng?'&ng=1':''}`, sheetName=s=>s.mark+' '+s.n, bookName=b=>b.mark+b.ab;
+const sheetUrl=(s,ng,sec='')=>`${SHEET}?t=${s.k}${sec&&'&sec='+sec}${ng?'&ng=1':''}`, sheetName=s=>s.mark+' '+s.n, bookName=b=>b.mark+b.ab;
+/* keys の空欄がある節の番号（頭から0・カンマ区切り）。全部の節にあれば空（絞らずに開く） */
+const secsOf=(s,keys)=>{let i=0;const on=s.sec.flatMap(([c],j)=>s.keys.slice(i,i+=c).some(k=>keys.has(k))?[j]:[]);return on.length<s.sec.length?on.join():''};
 const NAMES=3;   // 復習のシートの名前を出す行の数。これより多い日は、終わりの1行を「ほか◯枚」にして、押すと全部出す
 const ROWS=[
   function sheet({P}){
@@ -269,7 +271,7 @@ const ROWS=[
     const list=[];   // まだ終わっていないシート。途中まで解いたシートも入る
     for(const o of by.values()){
       const left=[...o.keys].filter(k=>!P.did(o.s,k));
-      if(left.length)list.push({name:sheetName(o.s),left:left.length,href:sheetUrl(o.s,left.every(k=>o.y.has(k)))});   // left は検査用。画面は枚数だけで、空欄の数は出さない（2027-01-02 木下氏）
+      if(left.length)list.push({name:sheetName(o.s),left:left.length,href:sheetUrl(o.s,left.every(k=>o.y.has(k)),o.y.size<o.keys.size?secsOf(o.s,o.keys):'')});   // left は検査用。画面は枚数だけで、空欄の数は出さない（2027-01-02 木下氏）
     }
     const wait=!P.read&&!T.done;   // 今日のページを入れるまでは、範囲が決まらない
     const goal=by.size, r={t:'今日の復習',now:goal-list.length,goal,unit:'枚',done:!list.length&&!wait,names:list,list:list.length>NAMES?list:null};

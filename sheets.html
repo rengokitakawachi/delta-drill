@@ -151,6 +151,7 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--edge);mar
     <button type="button" id="print">この表示を印刷</button>
     <button type="button" class="sm" id="onlyng" aria-pressed="false">×だけ解く</button>
     <button type="button" class="sm" id="restok">開いた残りを○</button>
+    <button type="button" class="sm" id="allsec" hidden>全部の節を出す</button>
   </div>
   <div class="timer" aria-label="学習時間">
     <span class="clock" id="clock">0:00</span>
@@ -3186,7 +3187,8 @@ const SRC={
  '横':'出典：①〜⑦は基礎講座（2027年度版）、⑧は基礎講座 厚生年金保険法（2026年度版）の各ページ。'
 };
 const bookOf=k=>BOOKS.find(b=>b.items.some(i=>i[0]===k));
-const S={b:'7',t:'rourei',m:'fill'};{const qt=new URLSearchParams(location.search).get('t');if(qt&&SHEETS[qt]){S.t=qt;S.b=bookOf(qt).k}}
+const S={b:'7',t:'rourei',m:'fill',sec:null};   // sec：出す節の番号（null なら全部）
+{const qt=new URLSearchParams(location.search).get('t');if(qt&&SHEETS[qt]){S.t=qt;S.b=bookOf(qt).k}}
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- 空欄ごとの○×（2026-12-26 木下氏）----
@@ -3209,6 +3211,10 @@ const GORO={
  n_hokenryo:{'18,290円#1':'いや、肉を'}
 };
 const KEYS={};for(const t in SHEETS){const nm=namer(t);KEYS[t]=SHEETS[t].secs.flatMap(x=>x.items.flatMap(i=>[...(typeof i==='string'?i:i.s).matchAll(/\[\[(.+?)\]\]/g)].map(m=>nm(m[1]))))}
+/* 番号が on にある節の空欄の名前 */
+const secKeys=(t,on)=>{let i=0;return SHEETS[t].secs.flatMap((x,j)=>{const k=KEYS[t].slice(i,i+=(JSON.stringify(x.items).match(/\[\[.+?\]\]/g)||[]).length);return on.includes(j)?k:[]})};
+/* トップページの「今日の復習」は、その日の復習の空欄がある節の番号を &sec= で渡す。計算はトップページだけでする */
+const secArg=(t,v)=>{const a=SHEETS[t]?[...new Set((v||'').split(','))].filter(x=>/^\d+$/.test(x)&&SHEETS[t].secs[x]).map(Number):[];return a.length&&a.length<SHEETS[t].secs.length?a:null};
 const tally=t=>{let ok=0,ng=0,at=0;KEYS[t].forEach(k=>{const v=mkLast(t,k);if(!v)return;if(v==='1')ok++;else ng++;at=Math.max(at,M.d[t][k][1])});return {ok,ng,at,n:KEYS[t].length}};
 /* 一覧に出す正答率と最後にした日。正答率は切り捨て（全部○のときだけ100%） */
 const mkText=c=>c.ok+c.ng?`${Math.floor(c.ok*100/c.n)}%`+(c.at?' '+dayOf(c.at).slice(5).split('-').map(Number).join('/'):''):'';
@@ -3220,7 +3226,9 @@ const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
 function paintMarks(){
   document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.textContent=mkText(c)});
   const c=KEYS[S.t]?tally(S.t):null;
-  $('onlyng').textContent='×だけ解く'+(c&&c.ng?' '+c.ng:'');
+  const ng=c&&(S.sec?secKeys(S.t,S.sec).filter(k=>mkLast(S.t,k)==='0').length:c.ng);
+  $('onlyng').textContent='×だけ解く'+(ng?' '+ng:'');
+  $('allsec').hidden=!S.sec;
   $('onlyng').setAttribute('aria-pressed',M.only);
   $('onlyng').disabled=$('restok').disabled=S.m!=='fill';
 }
@@ -3240,14 +3248,14 @@ function render(){
     if(sec.cols) return `<div class="sec${sec.full?' full':''}">${head}${S.m==='blank'?`<p class="prompt">${sec.w}</p>`:''}${table(sec)}</div>`;
     if(S.m==='blank') return `<div class="sec">${head}<p class="prompt">${sec.w}</p><div class="lines" style="height:${sec.n*22+4}px"></div></div>`;
     return `<div class="sec">${head}<ul>${sec.items.map(it=>typeof it==='string'?`<li>${blank(it)}</li>`:`<li class="sub">${blank(it.s)}</li>`).join('')}</ul>${sec.fig?figure(sec.fig):''}</div>`;
-  }).join('');
+  }).filter((_,i)=>!S.sec||S.sec.includes(i)).join('');   // 空欄の番号がずれないように、全部作ってから選ぶ
   $('sheet').className='sheet mode-'+S.m;
   $('sheet').innerHTML=`<div class="sh"><h2>${sh.title}<span style="font-size:13px;font-weight:500"> ― ${label}</span></h2><div class="meta">${sh.law}<br><span class="name">日付　　　／　　　正答　　　／　　　</span></div></div><div class="cols">${body}</div><footer class="src">${SRC[bk.k]||''}</footer>`;
-  if(S.m==='fill'&&M.only&&!document.querySelector('.b[data-k]'))$('sheet').insertAdjacentHTML('afterbegin','<p class="hint">このシートに、前回×の空欄はありません。</p>');
+  if(S.m==='fill'&&M.only&&!document.querySelector('.b[data-k]'))$('sheet').insertAdjacentHTML('afterbegin','<p class="hint">'+(S.sec?'出ている節':'このシート')+'に、前回×の空欄はありません。</p>');
   paintMarks();
 }
-$('books').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;S.b=b.dataset.b;const bk=BOOKS.find(x=>x.k===S.b);const f=bk.items.find(i=>SHEETS[i[0]]);S.t=f?f[0]:'';render()});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&!b.disabled){S.t=b.dataset.t;render()}});
+$('books').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;S.sec=null;S.b=b.dataset.b;const bk=BOOKS.find(x=>x.k===S.b);const f=bk.items.find(i=>SHEETS[i[0]]);S.t=f?f[0]:'';render()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&!b.disabled){S.sec=null;S.t=b.dataset.t;render()}});
 $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){S.m=b.dataset.m;render()}});
 $('print').addEventListener('click',()=>print());
 /* 答えを開くと○×のボタンが出る。押すとボタンは消え、結果は答えの文字の色で示す（緑＝正答・赤＝誤答）。
@@ -3272,6 +3280,8 @@ $('sheet').addEventListener('click',e=>{
 $('sheet').addEventListener('keydown',e=>{const b=e.target.closest('.b');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip(b)}});
 $('hideall').addEventListener('click',()=>{document.querySelectorAll('.b.show').forEach(flip);document.querySelectorAll('.b[data-k]').forEach(b=>{delete b.dataset.v;delete b.dataset.base;b.classList.remove('v0','v1')})});
 $('onlyng').addEventListener('click',()=>{M.only=!M.only;render()});
+$('allsec').addEventListener('click',()=>{S.sec=null;render()});
+S.sec=secArg(S.t,new URLSearchParams(location.search).get('sec'));
 if(new URLSearchParams(location.search).get('ng')==='1')M.only=true;   // トップページの「昨日の×」から開いたとき
 $('restok').addEventListener('click',()=>{const a=[...document.querySelectorAll('.b.show')].filter(b=>!b.dataset.v);if(!a.length)return;a.forEach(b=>mark(b,'1'));marked()});
 mkLoad();
