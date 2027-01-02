@@ -1,7 +1,7 @@
 # CLAUDE.md — delta-drill
 
 社労士学習クイズ。**正式な学習アプリ（delta drill）は `shaichi-ch1-2.html`**（直接編集可・2026-10-11 User 決定）。
-**入口はトップページ `home.html`**（2027-01-01 木下氏）で、トップ URL `/` はここへ転送する。試験日までの日数・今日の数・続きから・今日やるとよいもの・テキストの進みを出す。記録は読むだけで、書かない。数え方はドリルと sheet に合わせ、`scripts/check-home.mjs` が一致を確かめる（ドリル・sheet の数え方を変えたら home.html の `CALC` も合わせる）。問題とシートの索引 `data/home.json` は生成物で、`npm run version:fix` が書き直す。Studyplus の時間は M_mac-env が同じ doc の `studyplus`（`{at, days:{日付: 分}}`）に届ける。試験日は公示が出たら `EXAM` を直す。
+**入口はトップページ `home.html`**（2027-01-01 木下氏）で、トップ URL `/` はここへ転送する。試験日までの日数・今日の数・続きから・今日やるとよいもの・テキストの進みを出す。記録は読むだけで、書かない。数え方はドリルと sheet に合わせ、`scripts/check-home.mjs` が一致を確かめる（ドリル・sheet の数え方を変えたら home.html の `CALC` も合わせる）。問題とシートの索引 `data/home.json` は生成物で、`npm run version:fix` が書き直す。Studyplus の時間は M_mac-env が同じ doc の `studyplus`（`{at, days:{日付: 分}}`）に届ける。試験日は公示が出たら `EXAM` を直す。統計・白書の記事は `data/news.json`（`date` の日に出す。1日2本）から、その日の分と過去の分だけを出す。題名とリンクだけを載せ、本文や要約は載せない。一覧は M_delta-study が渡す。
 **①〜⑩の冊を1つのアプリで切り替える**（2026-10-15 木下氏決定）。冊ごとの違い（版・記録の保存先・Firebase の置き場所）は本体の `BOOKS` 表、問題は冊ごとの **`data/q<冊番号>.json`**（`{chs: 章の一覧, q: 問題}`・1問1行）。
 - 名札（id）：①〜⑨は `01-o001` の形。⑩は旧来の `o060` のまま（2027年版に切り替えるときに付け直し、Firebase も `shaichi_ch12` → `drill_10` に移す）。
 - 記録：手元は冊ごとのキー（⑩ `dd_shaichi_ch12_v1`、①〜 `dd_drill_<冊>_v1`）、Firebase は同じ doc の冊ごとのフィールド（⑩ `shaichi_ch12`、①〜 `drill_<冊>`）。今日の数・目標50問（2026-11-03 40→50）は全冊の合計で見せる。
