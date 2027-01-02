@@ -259,13 +259,13 @@ const ROWS=[
   function review({P,T}){
     const by=new Map(), add=(x,y)=>{const o=by.get(x.s)||{s:x.s,left:0,keys:new Set(),y:new Set()};x.keys.forEach(k=>{o.keys.add(k);if(y)o.y.add(k)});by.set(x.s,o)};
     P.ng.forEach(x=>add(x,true));P.range.forEach(x=>add(x,false));
-    let goal=0,now=0; const list=[];
+    const list=[];   // まだ終わっていないシート。途中まで解いたシートも入る
     for(const o of by.values()){
-      const left=[...o.keys].filter(k=>!P.did(o.s,k)); goal+=o.keys.size; now+=o.keys.size-left.length;
+      const left=[...o.keys].filter(k=>!P.did(o.s,k));
       if(left.length){const ng=left.every(k=>o.y.has(k));list.push({name:sheetName(o.s),left:left.length,ng,href:sheetUrl(o.s,ng)})}
     }
     const wait=!P.read&&!T.done;   // 今日のページを入れるまでは、範囲が決まらない
-    const r={t:'今日の復習',now,goal,unit:'空欄',done:!list.length&&!wait,names:list,list:list.length>NAMES?list:null};
+    const goal=by.size, r={t:'今日の復習',now:goal-list.length,goal,unit:'枚',done:!list.length&&!wait,names:list,list:list.length>NAMES?list:null};
     r.s=list.length>1?`残り ${list.length}枚`:list.length?list[0].name+(list[0].ng?'　×'+list[0].left:''):wait?'今日のページを入れると出ます':'';
     r.form=!list.length&&wait;r.href=list.length?list[0].href:SHEET;
     if(!goal&&wait) r.v='未';
