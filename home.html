@@ -30,7 +30,7 @@ a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--mute);font-size:14px}
-.top b{font-size:20px;color:var(--ink);margin-left:4px}
+.top b{font-size:20px;color:var(--ink);margin-left:8px}.top span{white-space:nowrap}#exam{font-size:13px}#gauge .bar{margin-top:4px}
 .warn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 14px;border:1px solid var(--ng);border-radius:12px;background:var(--paper);font-size:14px}
 .warn button{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;font-weight:700}
 .warn[hidden],.warn button[hidden]{display:none}
@@ -128,13 +128,14 @@ h2{font-size:15px}
 .in{border-top:1px solid var(--line)}.in .box{border-radius:0;box-shadow:none}.in h2{margin:0;padding:12px 14px 0;font-size:14px}.in .note{margin:0;padding:0 14px 10px}.in .box+.box,.in .note+.box{margin:0;border-top:1px solid var(--line)}
 .msg{margin-top:16px;padding:14px;background:var(--paper);border-radius:14px;font-size:14px}
 .msg button{display:block;min-height:44px;margin-top:10px;padding:0 14px;border:1px solid var(--edge);border-radius:8px;font-weight:700}
-@media(max-width:359px){.row{padding:4px 10px;gap:8px}.v{font-size:12px}.v b{font-size:18px}.sub a{padding:6px 10px 6px 44px}.nm a,.nm button{padding:0 10px 0 44px}}
+@media(max-width:359px){.top{gap:6px;font-size:13px}#exam{font-size:11px}.top b{font-size:18px;margin-left:1px}.row{padding:4px 10px;gap:8px}.v{font-size:12px}.v b{font-size:18px}.sub a{padding:6px 10px 6px 44px}.nm a,.nm button{padding:0 10px 0 44px}}
 @media(min-width:700px){.nav{grid-template-columns:repeat(5,1fr)}.nav a:nth-child(n){grid-column:auto}main{padding:calc(36px + env(safe-area-inset-top)) 48px 40px}.row{padding:4px 24px;gap:16px}.sub a{padding:6px 24px 6px 66px}.nm a,.nm button{padding:0 24px 0 66px}.bars button{font-size:13px}.lg{min-height:20px}}
 </style>
 </head>
 <body>
 <main>
   <div class="top"><span id="day"></span><span id="exam"></span></div>
+  <div id="gauge"></div>
   <div class="warn" id="warn" role="status" hidden><span id="wt"></span><button type="button" id="code" hidden>同期コードを入れる</button></div>
   <h1>今日やること<span id="cnt"></span></h1>
   <div class="list" id="list"><div id="r0"></div><div id="r1"></div><div id="r2"></div>
@@ -151,8 +152,13 @@ h2{font-size:15px}
   <div id="pv"></div>
 </main>
 <script>
-/* 試験日。公示（例年4月）が出たら日付を直し、sure を true にする */
-const EXAM={d:'2027-08-22',sure:false};
+/* 試験日。公示（例年4月）が出たら d を直し、sure を true にする。last は前回の試験日。試験が終わったら、last と d を次の回に替える */
+const EXAM={last:'2026-08-23',d:'2027-08-22',sure:false};
+/* 前回の試験日の翌日を0%、次の試験日を100%とした今日の位置（2027-01-02 木下氏）。切り捨てるので、100%は試験日だけ。試験日を過ぎたら null */
+function examNow(){
+  const day=s=>{const [y,m,d]=s.split('-');return Date.UTC(y,m-1,d)/864e5}, t=day(today()), end=day(EXAM.d), from=day(EXAM.last)+1;
+  return t>end?null:{left:end-t,pct:Math.max(0,Math.floor((t-from)*100/(end-from)))};
+}
 /*CALC
   数え方は、ドリル（shaichi-ch1-2.html）と sheet（sheets.html）に合わせる。書くのは読んだページだけ。
   ドリルの今日の数・時間・読んだページが本体と同じになることを、scripts/check-home.mjs が確かめる。 */
@@ -494,9 +500,10 @@ $('pv').addEventListener('click',e=>{if(e.target.closest('.msg button'))$('code'
 addEventListener('hashchange',route);
 function render(){
   drawNews();drawPlan();
-  const e=EXAM.d.split('-').map(Number), n=dayD(), left=Math.round((new Date(e[0],e[1]-1,e[2])-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/86400000);
+  const n=dayD(), x=examNow(), sure=EXAM.sure?'':'（見込み）';
   $('day').textContent=`${n.getMonth()+1}月${n.getDate()}日（${'日月火水木金土'[n.getDay()]}）`;
-  put('exam',left>=0?`試験まで<b>${left}</b>日${EXAM.sure?'':'（見込み）'}`:'');
+  put('exam',x?`<span aria-hidden="true">試験まで${x.left}日${sure}<b>${x.pct}%</b></span>`:'');
+  put('gauge',x?`<span class="bar" role="img" aria-label="前回の試験の翌日から次の試験日までの${x.pct}%、試験まで${x.left}日${sure}"><i style="width:${x.pct}%"></i></span>`:'');
   if(!I) return;
   const R={};I.books.forEach(b=>R[b.no]=recOf(b,cloud));
   drawRows(todo(R,marksOf(cloud),goalsNow()));

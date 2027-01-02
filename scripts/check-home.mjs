@@ -315,6 +315,15 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   now = new Date(2027, 0, 21, 2, 59).getTime(); await A.put('05', 30); now = new Date(2027, 0, 21, 3).getTime(); await A.put('05', 40); is('1日の区切りは 3:00', JSON.stringify(Object.entries(doc[I.books.find((b) => b.no === '05').field].read).map(([d, r]) => [d, r.p])), '[["2027-01-20",30],["2027-01-21",40]]');
   const push = fn('pushNow'); if (/read:\s*s\.read/.test(push)) fail('ドリルが読んだページを送っている（トップページで入れた分を古い値で上書きする）');
 }
+// 試験日までのゲージ。前回の試験日の翌日が0%、試験日だけが100%、過ぎたら出さない。1日の区切りは 3:00
+{
+  const src = home.slice(home.indexOf('const EXAM='), home.indexOf('/*CALC')), ex = vm.runInNewContext(`${line(home, /const EXAM=.*/)}EXAM`), T0 = (s, add, h) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d + add, h).getTime(); };
+  const at = (ms, E = null) => { const c = vm.createContext({Date: clockAt(ms), localStorage: {getItem: () => null}, E}); return vm.runInContext(`${CALC};${src};if(E)Object.assign(EXAM,E);(x=>x?x.pct+'% '+x.left:'なし')(examNow())`, c); };
+  const same1 = (w, a, b) => { if (a !== b) fail(`試験日までのゲージ（${w}）：出た ${a} ／ 正しくは ${b}`); }, E = {last: '2026-08-23', d: '2027-08-22'};
+  for (const [s, h, v] of [['2026-08-24', 12, '0% 363'], ['2027-01-02', 12, '36% 232'], ['2027-01-03', 2, '36% 232'], ['2027-08-21', 12, '99% 1'], ['2027-08-22', 2, '99% 1'], ['2027-08-22', 3, '100% 0'], ['2027-08-23', 2, '100% 0'], ['2027-08-23', 3, 'なし']]) same1(`${s} ${h}時`, at(T0(s, 0, h), E), v);
+  const all = Math.round((T0(ex.d, 0, 12) - T0(ex.last, 1, 12)) / 864e5); if (!(all > 300 && all < 400)) fail(`EXAM の前回と次の試験日の間が ${all}日`);
+  same1('今の EXAM の始まり', at(T0(ex.last, 1, 12)), `0% ${all}`); same1('今の EXAM の試験日', at(T0(ex.d, 0, 12)), '100% 0');
+}
 // 統計・白書の記事（data/news.json）。載せてよい項目だけか、先の日の分を出さないか
 {
   const N = JSON.parse(readFileSync('data/news.json', 'utf8')), keys = 'date,theme,title,media,published,url';
