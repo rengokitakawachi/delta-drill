@@ -53,10 +53,10 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .mk2 button{appearance:none;font:700 15px/1 "Noto Sans JP",sans-serif;width:38px;height:32px;margin:2px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;vertical-align:middle}
 .mode-fill .b.r1{border-bottom:2.5px solid #2e9e63}
 .mode-fill .b.r0{border-bottom:2.5px solid #e04848}
-.mode-fill .b.given{color:inherit;border-bottom:0;min-width:0!important;padding:0;cursor:auto}
+.mode-fill .b.given{color:inherit;border-bottom:0;min-width:0;padding:0;cursor:auto}
 .mode-fill .b.given:hover{background:none}
 /* 紙 */
-.sheet{background:var(--paper);max-width:900px;margin:10px auto 40px;padding:22px 26px;border:1px solid var(--line);border-radius:6px}
+.sheet{--bw:60px;background:var(--paper);max-width:900px;margin:10px auto 40px;padding:22px 26px;border:1px solid var(--line);border-radius:6px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:3px solid var(--band);padding-bottom:4px;margin-bottom:8px}
 .sh h2{margin:0;font-size:21px;font-weight:900}
 .sh .meta{font-size:11px;color:var(--mute);text-align:right}
@@ -75,14 +75,12 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .tb th{background:var(--pick);font-weight:700;font-size:12px;line-height:1.4}
 .tb td:empty{height:26px}
 .tb .b{max-width:100%}
-.tb .b:not(.given){min-width:min(var(--w),100%)!important}
-.tb .one .b:not(.given){min-width:100%!important}
-.mode-fill .tb .b:not(.show):not(.given){white-space:nowrap;overflow:hidden;vertical-align:bottom;width:min(var(--w),100%)}
-.mode-fill .tb .one .b:not(.show):not(.given){width:100%}
 .tb .mk2{display:inline-block;white-space:normal;margin:0;max-width:100%;vertical-align:middle}
-@media screen and (max-width:700px){.tb th,.tb td{padding:3px 2px;font-size:11.5px}.tb th{font-size:11px}.tb .b{padding:0 1px}.tb .mk2 button{margin:2px 1px}}
+@media screen and (max-width:700px){.tb th,.tb td{padding:3px 2px;font-size:11.5px}.tb th{font-size:11px}.sheet{--bw:40px}.b{padding:0 1px}.tb .mk2 button{margin:2px 1px}}
 .sec li.sub{list-style:"・";margin-left:.6em}
-.b{display:inline-block;border-bottom:1.2px solid var(--ink);min-width:2.2em;padding:0 3px;text-align:center;line-height:1.25;color:transparent}
+.b{display:inline-block;border-bottom:1.2px solid var(--ink);min-width:var(--bw);padding:0 3px;text-align:center;line-height:1.25;color:transparent}
+/* 答えを隠している間は、本文も表も同じ大きさ。長い答えの幅や折り返しで、答えの長さが分からないようにする */
+.mode-fill .b:not(.show):not(.given){width:var(--bw);height:17px;line-height:15px;white-space:nowrap;overflow:hidden;vertical-align:-4px}
 .mode-ans .b{color:var(--ans);font-weight:700}
 .mode-fill .b{cursor:pointer;border-radius:3px 3px 0 0}
 .mode-fill .b:hover{background:light-dark(#fde7ef,#3a1526)}
@@ -119,7 +117,7 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
   .mode-ans .b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .lines{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .mode-fill .b.show{color:transparent!important;background:none}
-  .mode-fill .tb .b.show{white-space:nowrap;overflow:hidden;vertical-align:bottom;width:min(var(--w),100%)}.mode-fill .tb .one .b.show{width:100%}
+  .mode-fill .b:not(.given){width:var(--bw);height:15px;line-height:13px;white-space:nowrap;overflow:hidden;vertical-align:-3px}
   .sec{margin:0 0 6px}
   .sec li{font-size:10.6px;line-height:1.62;margin:1px 0}
   .tb th,.tb td{font-size:10.4px;line-height:1.45;padding:2px 5px}.tb th{font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tb td:empty{height:22px}
@@ -2815,7 +2813,7 @@ let nameOf=namer(S.t);
 const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
   const k=nameOf(a),v=S.m==='fill'?mkLast(S.t,k):'',given=S.m==='fill'&&M.only&&v==='1';
   if(given)return `<span class="b given">${a}</span>`;
-  return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}" style="min-width:${Math.max(2.2,a.length*1.05+.8)}em">${a}</span>`});
+  return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}">${a}</span>`});
 function paintMarks(){
   document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.innerHTML=c.ok+c.ng?`${c.ok}/${c.n}`:''});
   const c=KEYS[S.t]?tally(S.t):null;
@@ -2824,7 +2822,7 @@ function paintMarks(){
   $('onlyng').disabled=$('restok').disabled=S.m!=='fill';
 }
 /* 表の節。白紙では、答えを書くセルだけを空ける */
-const table=sec=>`<table class="tb" style="--w:${Math.max(...[...sec.items.join().matchAll(/\[\[(.+?)\]\]/g)].map(m=>m[1].length))*1.05+.8}em"><colgroup>${sec.wd.map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${sec.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${sec.items.map(r=>`<tr>${r.split('｜').map(c=>`<td${/^\[\[[^\]]+\]\]$/.test(c)?' class="one"':''}>${S.m==='blank'&&c.includes('[[')?'':c.split('<br>').map(blank).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const table=sec=>`<table class="tb"><colgroup>${sec.wd.map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${sec.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${sec.items.map(r=>`<tr>${r.split('｜').map(c=>`<td${/^\[\[[^\]]+\]\]$/.test(c)?' class="one"':''}>${S.m==='blank'&&c.includes('[[')?'':c.split('<br>').map(blank).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 function render(){
   const bk=BOOKS.find(b=>b.k===S.b);
   $('books').innerHTML=BOOKS.map(b=>`<button type="button" role="tab" data-b="${b.k}" aria-selected="${b.k===S.b}">${b.n}</button>`).join('');
