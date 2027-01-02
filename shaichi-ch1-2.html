@@ -114,6 +114,11 @@ padding:12px;font-size:14px;text-align:left;cursor:pointer}
 .exp{background:var(--bg);border-left:3px solid var(--link);border-radius:8px;padding:11px;font-size:13px;line-height:1.7}
 .exp b{color:var(--gold)}
 .detail{margin-top:8px;font-size:12px;line-height:1.7;color:var(--mute);border-top:1px dashed var(--edge);padding-top:8px}
+/* 解説の中の比べる表。1列目は見出し、残りの列は同じ幅 */
+.cmp{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 8px;color:var(--ink);line-height:1.5}
+.cmp th,.cmp td{border:1px solid var(--edge);padding:5px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.cmp th{background:var(--paper);font-weight:700}
+.cmp tr>:first-child{width:5.2em}
 /* 横断の比較（2026-10-17）。解説とは別の枠に、制度ごとに1行で並べる */
 .yk{margin-top:10px;border:1px solid rgba(251,191,36,.35);border-radius:8px;padding:8px 10px;background:rgba(251,191,36,.06);font-size:12px;line-height:1.65;color:var(--mute)}
 .yk .ykt{font-weight:800;color:var(--gold);margin-bottom:2px}
@@ -533,7 +538,7 @@ let Q=[], CHS=[], YKS={};   // YKS: 横断の比較（論点の名前→{t,r}）
 /* 版スタンプ。VER は「この行を伏せたファイル内容」の sha256 先頭8桁で、
    npm test（scripts/version-stamp.mjs）が一致を強制する。
    内容を変えれば必ず変わるので、画面の値を見れば新旧を判別できる。 */
-const VER='4531806b';
+const VER='7701c57a';
 const KEY=BOOK.key;                    // 手元の記録の保存先（冊ごと）
 const LV=['未学習','要復習','不安あり','覚えた','完璧'];
 const LVC=['var(--l0)','var(--l1)','var(--l2)','var(--l3)','var(--l4)'];
