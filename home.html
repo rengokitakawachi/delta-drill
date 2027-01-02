@@ -79,10 +79,11 @@ h2{font-size:15px}
 .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .bar{display:block;height:8px;border-radius:4px;background:var(--track);margin-top:10px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--fill);border-radius:4px}
-.nav{display:flex;gap:10px;margin-top:28px}
-.nav a{flex:1;display:grid;place-items:center;min-height:48px;background:var(--paper);border:1px solid var(--edge);border-radius:12px;font-weight:700;font-size:14px}
+.nav{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:28px}
+.nav a{grid-column:span 2;display:grid;place-items:center;min-height:48px;background:var(--paper);border:1px solid var(--edge);border-radius:12px;font-weight:700;font-size:14px}
+.nav a:nth-child(-n+2){grid-column:span 3}
 @media(max-width:359px){.row{padding:4px 10px;gap:8px}.v{font-size:12px}.v b{font-size:18px}.sub a{padding:6px 10px 6px 44px}}
-@media(min-width:700px){main{padding:calc(36px + env(safe-area-inset-top)) 48px 40px}.row{padding:4px 24px;gap:16px}.sub a{padding:6px 24px 6px 66px}.bars button{font-size:13px}.lg{min-height:20px}}
+@media(min-width:700px){.nav{grid-template-columns:repeat(5,1fr)}.nav a:nth-child(n){grid-column:auto}main{padding:calc(36px + env(safe-area-inset-top)) 48px 40px}.row{padding:4px 24px;gap:16px}.sub a{padding:6px 24px 6px 66px}.bars button{font-size:13px}.lg{min-height:20px}}
 </style>
 </head>
 <body>
@@ -94,7 +95,7 @@ h2{font-size:15px}
   <section id="news" hidden><div class="hd"><h2>統計・白書の記事</h2><button type="button" id="more" aria-expanded="false" aria-controls="past">過去の記事</button></div><div class="list news" id="now"></div><div class="list news" id="past" hidden></div></section>
   <section><div class="hd"><h2>学習時間</h2><p class="sum" id="sum" aria-live="polite"></p></div><div class="bars" id="bars"></div><div class="lg" id="lg"></div></section>
   <section id="text"><h2>テキストの進み</h2><div id="read"></div></section>
-  <nav class="nav"><a href="shaichi-ch1-2.html">ドリルの問題集</a><a href="sheets.html">sheet の一覧</a></nav>
+  <nav class="nav"><a href="shaichi-ch1-2.html">drill</a><a href="sheets.html">sheet</a><a href="https://github.com/rengokitakawachi/delta-study/blob/main/systems/delta/roadmap/delta_roadmap_2027.md" target="_blank" rel="noopener noreferrer">roadmap</a><a href="https://github.com/rengokitakawachi/delta-study/blob/main/systems/delta/plan/2027_59th_sharoshi_exam_plan.md" target="_blank" rel="noopener noreferrer">plan</a><a href="https://github.com/rengokitakawachi/delta-study/blob/main/systems/delta/operations/active_operations.md" target="_blank" rel="noopener noreferrer">operation</a></nav>
 </main>
 <script>
 /* 試験日。公示（例年4月）が出たら日付を直し、sure を true にする */
