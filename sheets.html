@@ -3204,7 +3204,7 @@ const mkLast=(t,k)=>mkHist(t,k).slice(-1);
 /* 外した空欄の名前。後ろに同じ答えの語があるときに書く。番号を飛ばすので、後ろの空欄の記録がずれない */
 const GONE={rourei:['65#3']};
 const namer=t=>{const c={},g=GONE[t]||[];return a=>{let k;do{c[a]=(c[a]||0)+1;k=a+'#'+c[a]}while(g.includes(k));return k}};
-/* 語呂。答えの文字には含めず、空欄の名前ごとに持つ（シート → {答えの語#何回目か: 語呂}）。答えが見えているときだけ、そばに出す */
+/* 語呂。答えの文字には含めず、空欄の名前ごとに持つ（シート → {答えの語#何回目か: 語呂}）。答えが見えているときだけ、そばに【】で囲んで出す */
 const GORO={
  n_hokenryo:{'18,290円#1':'いや、肉を'}
 };
@@ -3216,7 +3216,7 @@ let nameOf=namer(S.t);
 const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
   const k=nameOf(a),v=S.m==='fill'?mkLast(S.t,k):'',given=S.m==='fill'&&M.only&&v==='1';
   if(given)return `<span class="b given">${a}</span>`;
-  return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}">${a}</span>`+((GORO[S.t]||{})[k]?`<small class="goro">語呂：${esc(GORO[S.t][k])}</small>`:'')});
+  return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}">${a}</span>`+((GORO[S.t]||{})[k]?`<small class="goro">【${esc(GORO[S.t][k])}】</small>`:'')});
 function paintMarks(){
   document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.textContent=mkText(c)});
   const c=KEYS[S.t]?tally(S.t):null;
