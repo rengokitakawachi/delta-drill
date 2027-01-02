@@ -10,12 +10,12 @@ const ev = (code, name) => vm.runInNewContext(`${code};${name}`);
 
 export function buildIndex() {
   const app = readFileSync('shaichi-ch1-2.html', 'utf8'), sh = readFileSync('sheets.html', 'utf8');
-  const B = ev(cut(app, 'const BOOKS=[', '}));'), 'BOOKS').filter((b) => b.ready);
+  const B = ev(cut(app, 'const BOOKS=[', '}));'), 'BOOKS').filter((b) => b.ready || b.end);   // 問題がまだ無くても、最後のページ end が分かる冊は、読んだページだけ入れられる
   const goal = +app.match(/const GOAL=(\d+);/)[1];
   const books = B.map((b) => {
-    const q = JSON.parse(readFileSync(`data/q${b.no}.json`, 'utf8')).q;
+    const q = b.ready ? JSON.parse(readFileSync(`data/q${b.no}.json`, 'utf8')).q : [];
     return {no: b.no, mark: b.mark, ab: b.ab, key: b.key, field: b.field, ...(b.kw ? {kw: 1} : {}),
-      end: Math.max(0, ...q.map((x) => +x.page || 0))};
+      end: Math.max(b.ready ? 0 : b.end, ...q.map((x) => +x.page || 0))};
   });
   const SHEETS = ev(cut(sh, 'const SHEETS={', '\n};'), 'SHEETS'), SB = ev(cut(sh, 'const BOOKS=[', '\n];'), 'BOOKS');
   const sheets = SB.flatMap((b) => b.items.filter(([k]) => SHEETS[k]).map(([k, n]) => {
