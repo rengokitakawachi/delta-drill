@@ -160,26 +160,36 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   }
 
   // ---- 今日やることの4つの行 ----
-  const todo = () => { plan(); vm.runInContext('var D=todo(R,marksOf(null));', H); return vm.runInContext('D', H); };
-  const show = (r) => `${r.v || `${r.now}/${r.goal}`}${r.done ? '完' : ''}`;
+  let G = null;   // 運用表の今日の範囲
+  const todo = () => { plan(); H.G = G; vm.runInContext('var D=todo(R,marksOf(null),G);', H); return vm.runInContext('D', H); };
+  const show = (r) => `${r.v || (r.goal == null ? r.now : `${r.now}/${r.goal}`)}${r.done ? '完' : ''}`;
   const row = (i) => todo().rows[i - 1];
-  const goal = (d, h = 12, mo = 0) => { now = new Date(2027, mo, d, h).getTime(); return row(3).goal; };
-  reset(); page('07', 1, 100);
-  is('平日の目標', goal(20), 20); is('土曜', goal(23), 30); is('日曜', goal(24), 30); is('祝日（成人の日）', goal(11), 30); is('振替休日', goal(22, 12, 2), 30); is('平日の月曜', goal(18), 20);
-  is('金曜の夜の 3:00 前（土曜の未明）', goal(23, 2), 20); is('土曜の 3:00', goal(23, 3), 30); is('月曜の未明は日曜', goal(25, 2), 30);
-  // テキスト：今日のページ − 前の日までの最大ページ。冊をまたぐ分も足す
-  reset(); W(20, 12); page('07', 18, 120); page('07', 19, 110); is('今日はまだ', show(row(3)) + row(3).s, '0/20⑦国年法　p.121 から');
-  page('07', 20, 132); is('途中', show(row(3)) + row(3).s, '12/20⑦国年法　p.133 から'); page('06', 19, 200); page('06', 20, 207); is('2つの冊', show(row(3)), '19/20'); page('07', 20, 133); is('届いた', show(row(3)), '20/20完');
-  page('07', 20, 0); is('取り消した', show(row(3)), '7/20'); page('06', 20, 190); is('前より手前のページ', show(row(3)), '0/20');
-  W(21, 2, 50); page('07', 20, 140); is('3:00 の前', show(row(3)), '20/20完'); W(21, 3, 0); is('3:00', show(row(3)), '0/20');
+  const g = (...a) => { G = []; for (let i = 0; i < a.length; i += 2) G.push({mark: a[i], p: a[i + 1]}); }, T3 = () => show(row(3));
+  // テキスト。計画がまだ無い日：目標は出さず、今日のページ − 前の日までの最大ページ。冊をまたぐ分も足す。1ページでも読めば終わり
+  reset(); W(20, 12); page('07', 18, 120); page('07', 19, 110); is('今日はまだ', T3() + row(3).s, '0⑦国年法　p.121 から');
+  page('07', 20, 121); is('1ページ', T3(), '1完'); page('07', 20, 132); is('読んだ', T3() + row(3).s, '12完⑦国年法　p.133 から'); page('06', 19, 200); page('06', 20, 207); is('2つの冊', T3(), '19完');
+  page('07', 20, 0); is('取り消した', T3(), '7完'); page('06', 20, 190); is('前より手前のページ', T3(), '0');
+  W(21, 2, 50); page('07', 20, 140); is('3:00 の前', T3(), '20完'); W(21, 3, 0); is('3:00', T3(), '0');
   reset(); W(20, 12); page('07', 17, 50); page('06', 19, 90); is('最後に記録した冊を読んでいる', row(3).s, '⑥健保法　p.91 から'); page('07', 20, 52); is('今日は別の冊を読んだ', row(3).s, '⑦国年法　p.53 から');
-  // 冊の終わり。次の冊があれば目標は変えず、無ければ残りのページ数にする
-  reset(); W(20, 12); page('05', 19, E('05') - 6); is('次の冊がある', show(row(3)), '0/20'); page('05', 20, E('05')); is('冊を読み終えた', show(row(3)) + row(3).s, '6/20⑥健保法　p.1 から'); page('06', 20, 14); is('次の冊の分を足す', show(row(3)), '20/20完');
-  W(21, 12); is('次の日は次の冊から', show(row(3)) + row(3).s, '0/20⑥健保法　p.15 から');
+  reset(); W(20, 12); page('05', 19, E('05') - 6); page('05', 20, E('05')); is('冊を読み終えた', T3() + row(3).s, '6完⑥健保法　p.1 から'); W(21, 12); is('次の日は次の冊から', T3() + row(3).s, '0⑥健保法　p.1 から');
   const L = I.books.filter((b) => !b.kw), Z = L[L.length - 1], z = Z.mark + Z.ab;
-  L.slice(1).forEach((b, i) => { reset(); W(20, 12); page(L[i].no, 19, L[i].end); is(`${L[i].mark}の次の冊`, show(row(3)) + row(3).s, `0/20${b.mark}${b.ab}　p.1 から`); });   // 問題がまだ無い冊も抜かさない
-  reset(); W(20, 12); page(Z.no, 19, Z.end - 6); is('次の冊が無い', show(row(3)), '0/6'); page(Z.no, 20, Z.end); is('最後まで読んだ', show(row(3)) + row(3).s, `6/6完${z}　読了`);
-  W(21, 12); is('読む冊が無い日', show(row(3)), 'なし完'); is('読む冊が無い日は、ページを待たない', show(row(4)), 'なし完');
+  L.slice(1).forEach((b, i) => { reset(); W(20, 12); page(L[i].no, 19, L[i].end); is(`${L[i].mark}の次の冊`, T3() + row(3).s, `0${b.mark}${b.ab}　p.1 から`); });   // 問題がまだ無い冊も抜かさない
+  reset(); W(20, 12); page(Z.no, 19, Z.end - 6); page(Z.no, 20, Z.end); is('最後まで読んだ', T3() + row(3).s, `6完${z}　読了`);
+  W(21, 12); is('読む冊が無い日', T3(), 'なし完'); is('読む冊が無い日は、ページを待たない', show(row(4)), 'なし完');
+  // 範囲のある日：そのページまで読めば終わり。平日も休日も同じ
+  reset(); page('07', 1, 248); for (const d of [20, 23, 24, 11]) { W(d, 12); g('⑦', E('07')); is(`1/${d} の目標`, T3(), `0/${E('07') - 248}`); }
+  W(20, 12); page('07', 20, 260); is('途中まで', T3(), `12/${E('07') - 248}`); page('07', 20, E('07') - 1); is('1ページ手前', T3(), `${E('07') - 249}/${E('07') - 248}`);
+  page('07', 20, E('07')); is('冊の終わりまでの29ページ', `${row(3).now} ${row(3).done}`, '29 true'); is('次の冊から', row(3).s, '⑧厚年法　p.1 から');
+  reset(); W(20, 12); page('08', 19, 90); g('⑧', 97); is('7ページの範囲', T3(), '0/7'); page('08', 20, 96); is('6ページ', T3(), '6/7'); page('08', 20, 97); is('7ページ', `${row(3).now}${row(3).done}`, '7true'); page('08', 20, 105); is('先まで読んだ', `${row(3).now}${row(3).done}`, '15true');
+  page('08', 20, 0); page('01', 20, 30); is('別の冊だけ読んだ', T3(), '0/7'); page('08', 20, 97); is('別の冊も読んだ', `${row(3).now}${row(3).done}`, '37true');
+  reset(); W(20, 12); page('08', 19, 99); g('⑧', 97); is('前の日に先まで読んであった', T3(), '0/0完'); is('読んであった日は、ページを待たない', show(row(4)).includes('未'), false);
+  // 冊をまたぐ日
+  reset(); W(20, 12); page('06', 19, E('06') - 5); g('⑦', 12); is('冊をまたぐ', T3(), '0/17'); page('06', 20, E('06')); is('前の冊を読み終えた', T3(), '5/17'); page('07', 20, 12); is('次の冊も', `${row(3).now}${row(3).done}`, '17true');
+  page('07', 20, 0); g('⑥', E('06'), '⑦', 12); is('2行に分かれた範囲', T3(), '5/17'); page('07', 20, 12); is('2行とも', `${row(3).now}${row(3).done}`, '17true');
+  reset(); W(20, 12); page('08', 19, E('08') - 9); g('⑧', E('08') + 1); is('アプリに入れられる最後のページを超える範囲', T3(), '0/9'); page('08', 20, E('08')); is('冊の終わりまで', row(3).done, true);
+  // 範囲の無い日・計画が読めない日
+  reset(); W(20, 12); page('07', 19, 100); g(); is('範囲の無い日', T3(), 'なし完'); is('範囲の無い日は、ページを待たない', show(row(4)), 'なし完'); page('07', 20, 110); is('範囲の無い日に読んだ', `${row(3).v}${row(3).now}${row(3).done}`, '10true');
+  page('07', 20, 0); g('⑫', 10); is('知らない冊の範囲', T3(), '0'); G = null;
   is('読んだページは、この画面の入力を開く', row(3).form, true);
   // 今日の復習
   const rv = () => { const r = row(4); return `${show(r)}${r.list ? r.list.map((x) => ` ${x.name.slice(2)}${x.ng ? '×' : '残'}${x.left}`).join('') : ''}`; };
@@ -227,6 +237,11 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   const mo = html([{type: 'months', rows: [{k: '1', from: '2027-01-01', to: '2027-01-31'}, {k: '2', from: '2027-02', to: '2027-03'}]}]); is('今月', cur(mo) + cnt(mo, /今月/g), '101');
   const goal = [{type: 'rows', rows: [{k: 'k', t: 't', tag: '印', goal: {mark: '①', p: 30}}]}];
   is('29ページまで', /印/.test(html(goal, 29)) && !/読了/.test(html(goal, 29)), true); is('30ページまで', /✓ 読了/.test(html(goal, 30)), true); is('ページの無い goal', /読了/.test(html([{type: 'rows', rows: [{goal: {mark: '①'}}]}], 99)), false);
+  const gt = (operation, f = go) => JSON.stringify(f('goalsToday(D)', {D: operation && {roadmap: [], plan: [], operation}})), rw = (...rows) => ({type: 'rows', rows}), r20 = {from: '2027-01-20', goal: {mark: '①', p: 30}}, r21 = {from: '2027-01-21', goal: {mark: '①', p: 40}};
+  is('計画が無い', gt(null), 'null'); is('今日の行', gt([rw(r20, r21)]), '[{"mark":"①","p":30}]'); is('折りたたみの中の行', gt([{type: 'fold', h: 'x', body: [rw({...r20, to: '2027-01-20'})]}]), '[{"mark":"①","p":30}]');
+  is('3:00 の前の範囲', gt([rw(r20, r21)], load(at(21, 2))), '[{"mark":"①","p":30}]'); is('3:00 からの範囲', gt([rw(r20, r21)], load(at(21, 3))), '[{"mark":"①","p":40}]');
+  is('今日の行が無い', gt([rw(r21)]), 'null'); is('範囲の無い行', gt([rw({from: '2027-01-20', t: '復習'})]), '[]'); is('範囲の無い行と、ある行', gt([rw({from: '2027-01-20'}, r20)]), '[{"mark":"①","p":30}]'); is('週や月の行は数えない', gt([rw({...r20, from: '2027-01-18', to: '2027-01-24'}, {...r20, from: '2027-01'})]), 'null');
+  for (const x of [{}, {mark: '①'}, {mark: 1, p: 2}, {mark: '①', p: '30'}, 5]) is('読めない範囲', gt([rw({...r20, goal: x})]), 'null'); is('壊れた行', gt([null, 1, rw(null, 2), {type: 'fold', body: 3}]), 'null');
   const p = {v: 1, at: new Date(2027, 0, 2, 14, 5).getTime(), json: JSON.stringify({roadmap: [], plan: [], operation: []})}, W = (code, live, kept, busy) => { const v = go('planView(...A)', {A: [code, live, kept, busy]}); return [v.d ? '計画' : '', v.at || '', v.msg, v.ask ? 'ボタン' : ''].join('|'); };
   is('コードなし', W('', null, p, false), '||同期コードを入れると見られます|ボタン');
   is('届いた', W('c', {delta_plan: p}, null, false), '計画|1/2 14:05||');
