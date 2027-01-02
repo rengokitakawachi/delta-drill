@@ -212,6 +212,31 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   // 前の日の状態を持たない古い記録（1回だけ・何回か）
   reset(); W(20, 12); store.sheetMarks = JSON.stringify({l_kaiko: {[sh('l_kaiko').keys[0]]: ['11', now]}, l_heikin: {[sh('l_heikin').keys[0]]: ['1', now - 864e5]}}); is('前の形の記録', `${two().split(',')[0]} ${ng()}`, 'l_heikin ');
 }
+// 計画の画面。値はすべて架空。文字として出るか、壊れた中身で止まらないか、今日・今月・読了の印が合うか、出ないときの言葉が合うか
+{
+  const P = home.slice(home.indexOf('/*PLAN*/'), home.indexOf('/*/PLAN*/')), at = (d, h = 10) => vm.createContext({Date: clockAt(new Date(2027, 0, d, h, 0).getTime()), localStorage: {getItem: () => null}});
+  const load = (c) => { vm.runInContext(CALC + line(home, /const esc=.*/) + P, c); return (code, v = {}) => { Object.assign(c, v); return vm.runInContext(code, c); }; };
+  const go = load(at(20)), is = (what, a, b) => { if (a !== b) fail(`計画の画面：${what}：${a}（正しくは ${b}）`); n++; }, cnt = (h, re) => (h.match(re) || []).length;
+  const html = (list, max = 0, f = go) => f('planHtml(L,()=>X)', {L: list, X: max});
+  const bad = '<img src=x onerror=alert(1)>"', every = [{type: 'card', h: bad, note: bad, items: [{t: bad, s: bad}]}, {type: 'table', head: [bad], rows: [[bad]], foot: bad, strong: true}, {type: 'rows', rows: [{k: bad, t: bad, s: bad, tag: bad}]}, {type: 'months', rows: [{k: bad, t: bad, lines: [{k: bad, t: bad, v: bad}]}]}, {type: 'list', items: [bad]}];
+  for (const L of [every, [{type: 'fold', h: bad, body: every}]]) { const h = html(L); is('文字として出す', cnt(h, /<img/g), 0); is('値が全部出る', cnt(h, /&lt;img src=x onerror=alert\(1\)&gt;&quot;/g), L === every ? 17 : 18); }
+  for (const t of ['card', 'table', 'rows', 'months', 'list', 'fold']) for (const x of [null, 1, 'x', {}, [null], [1], [[null]], [{}]]) html([{type: t, h: x, items: x, rows: x, head: x, lines: x, body: x, note: x, foot: x, goal: x}]);   // 形が違っても止まらない
+  is('知らない type', html([{type: 'zzz', h: 'あ'}, {type: 'constructor', h: 'い'}, null, 3]), '');
+  const R = [{type: 'rows', rows: [['2027-01-18', '2027-01-20'], ['2027-01-20', '2027-01-22'], ['2027-01-20'], ['2027-01-21', '2027-01-25'], ['2027-01-01', '2027-01-19'], []].map(([from, to]) => ({k: 'k', t: 't', from, to}))}];
+  const cur = (h) => h.split('class="i').slice(1).map((x) => +x.startsWith(' cur')).join('');
+  is('今日の行', cur(html(R)), '111000'); is('3:00 より前は前の日', cur(html(R, 0, load(at(21, 2)))), '111000'); is('3:00 から次の日', cur(html(R, 0, load(at(21, 3)))), '010100');
+  const mo = html([{type: 'months', rows: [{k: '1', from: '2027-01-01', to: '2027-01-31'}, {k: '2', from: '2027-02', to: '2027-03'}]}]); is('今月', cur(mo) + cnt(mo, /今月/g), '101');
+  const goal = [{type: 'rows', rows: [{k: 'k', t: 't', tag: '印', goal: {mark: '①', p: 30}}]}];
+  is('29ページまで', /印/.test(html(goal, 29)) && !/読了/.test(html(goal, 29)), true); is('30ページまで', /✓ 読了/.test(html(goal, 30)), true); is('ページの無い goal', /読了/.test(html([{type: 'rows', rows: [{goal: {mark: '①'}}]}], 99)), false);
+  const p = {v: 1, at: new Date(2027, 0, 2, 14, 5).getTime(), json: JSON.stringify({roadmap: [], plan: [], operation: []})}, W = (code, live, kept, busy) => { const v = go('planView(...A)', {A: [code, live, kept, busy]}); return [v.d ? '計画' : '', v.at || '', v.msg, v.ask ? 'ボタン' : ''].join('|'); };
+  is('コードなし', W('', null, p, false), '||同期コードを入れると見られます|ボタン');
+  is('届いた', W('c', {delta_plan: p}, null, false), '計画|1/2 14:05||');
+  is('まだ届いていない', W('c', {}, p, false), '||計画はまだ届いていません|');
+  is('電波なし・残した分あり', W('c', null, p, false), '計画|1/2 14:05|通信できません|'); is('電波なし・残した分なし', W('c', null, null, false), '||通信できません|');
+  is('接続中・残した分あり', W('c', null, p, true), '計画|1/2 14:05||'); is('接続中・残した分なし', W('c', null, null, true), '||接続中…|');
+  for (const x of [{...p, v: 2}, {...p, json: '{'}, {...p, json: '[]'}, {...p, json: 'null'}, {...p, json: '{"plan":1}'}, {...p, json: undefined}, {...p, json: {}}, 5]) is('読めない', W('c', {delta_plan: x}, p, false), '||計画を読めませんでした|');
+  is('時刻が無い', W('c', {delta_plan: {...p, at: undefined}}, null, false), '計画|||');
+}
 // 読んだページの入力。2台と1つのクラウドを作り、home.html の記録と送信をそのまま動かす
 {
   let now = new Date(2027, 0, 20, 12).getTime(), doc = {}, net = true, sets = [];
