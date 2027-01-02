@@ -179,8 +179,9 @@ function marksOf(cloud){
   const f=(cloud&&cloud.delta_sheet)||{};for(const t in f)add({[t]:typeof f[t]==='string'?js(f[t]):f[t]});
   return M;
 }
-/* 今日のシートの選び方（2027-01-01 木下氏）。どれも今日の初めの状態で決めるので、今日なにを解いても替わらない。
+/* 今日のシートの選び方（2027-01-01 木下氏）。ng と range は今日の初めの状態で決める。
    two：今日の sheet。ORDER の冊の順・シートの一覧の順に、START からの一回りで済んでいないものを2枚。足りない分は、最後に解いた日が古い順に足す。
+        今日済ませたものを先に入れる。同じ日にシートが前に足されたり並べ替えられたりしても、済ませた枚数が減らないように。
         済み＝対象の空欄が全部、START 以後に○×を付けてある（○か×かは問わない）。対象は、読み終えた節の空欄と、前に解いたことのある空欄（横断はページが無いので全部）。
         keys はまだ○×を付けていない空欄と、持ち越しの×。
    ng：持ち越しの×。START 以後に付いて、昨日の終わりに×のままの空欄。今日○×を付けても keys は減らない。n はまだ今日解いていない数。
@@ -207,7 +208,8 @@ function plan(R,M){
   });
   const todoOf=o=>o.keys.filter(k=>!since((M[o.s.k]||{})[k])), open=o=>todoOf(o).length>0;
   const yet=ORDER.flatMap(b=>can.filter(o=>o.s.mark===b&&open(o))), old=can.filter(o=>!open(o)).sort((x,y)=>x.last-y.last);
-  const two=[...yet,...old].slice(0,PER_DAY).map(o=>st(o.s,open(o)?o.keys.filter(k=>!since((M[o.s.k]||{})[k])||carry(M[o.s.k][k])):o.keys));
+  const fin=o=>todoOf(o).every(k=>now((M[o.s.k]||{})[k]));   // 今日済ませた
+  const two=[...yet.filter(fin),...yet.filter(o=>!fin(o)),...old].slice(0,PER_DAY).map(o=>st(o.s,open(o)?o.keys.filter(k=>!since((M[o.s.k]||{})[k])||carry(M[o.s.k][k])):o.keys));
   const rest=([s,keys])=>{const o=two.find(x=>x.s===s);return st(s,o?keys.filter(k=>!o.keys.includes(k)):keys)};
   const ng=out.ng.map(rest).filter(x=>x.keys.length).sort((x,y)=>y.left-x.left), range=out.range.map(rest).filter(x=>x.keys.length);
   return {two,ng,range,read:Object.values(pg).some(g=>g.t)};
