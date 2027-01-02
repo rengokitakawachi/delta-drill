@@ -3,7 +3,8 @@
 // 当たったら、直すか、読んで問題なければ scripts/kuran-ok.mjs に理由を付けて足す。
 import fs from 'fs';
 import { kuran, mieru, TYPES } from './kuran.mjs';
-import { OK, MADA } from './kuran-ok.mjs';
+import { OK, MADA, KASANARI } from './kuran-ok.mjs';
+import { gyou, kasanaru } from './kasanari.mjs';
 
 // 直す前に実際にあった文（PR 229〜235）。型 → [必ず当たる文, 直した文（当たってはいけない）]
 const REI = {
@@ -71,7 +72,15 @@ const GA = [
   ['受給権はあったが、支給は[[されない]]', true],
 ];
 for (const [t, ataru] of GA) if (kuran(t).some(h => h.type === 'yokoku') !== ataru) bad.push(`検査の試し：${ataru ? '当たるはずの文に当たらない' : '当たらないはずの文に当たる'}：${t}`);
-const tameshi = Object.values(REI).flat().length * 2 + 1 + MIERU.length + GA.length;
+// 別のシートとの重なり。当たる組と、論点が違うので当てない組
+const KASA = [
+  ['[[同一の保険者]]から、受けられるはずだった期間', '[[同一の保険者]]から、受けられるはずだった期間', true],
+  ['大学等の設置者で、その学生の申請をする者：[[学生納付特例事務法人]]。できるのは申請だけで、保険料の納付はできない', '学生納付特例の申請を代わりにする者：[[学生納付特例事務法人]]（大学等の設置者）。できるのは申請だけで、保険料の納付はできない', true],
+  ['死亡の当時、死亡した者に[[生計を維持]]されていた配偶者又は子', '離婚の届出をした日から[[2年]]以内に請求する', false],
+  ['老齢基礎年金を繰り上げても、振替加算は[[65]]歳から', '老齢基礎年金を繰り上げても、振替加算は[[増額]]されない', false],
+];
+for (const [a, b, ataru] of KASA) if (kasanaru(gyou(a), gyou(b)) !== ataru) bad.push(`検査の試し：${ataru ? '当たるはずの組に当たらない' : '当たらないはずの組に当たる'}（重なり）：${a}`);
+const tameshi = Object.values(REI).flat().length * 2 + 1 + MIERU.length + GA.length + KASA.length;
 
 const file = process.argv[2] || new URL('../sheets.html', import.meta.url);
 const src = fs.readFileSync(file, 'utf8'), at = src.indexOf('const SHEETS=');
@@ -94,6 +103,22 @@ for (const k in SHEETS) SHEETS[k].secs.forEach((c, q) => {
     }
   });
 });
+// 同じ冊の別のシートとの重なり（横断は、比べるために同じ値を並べるので外す）
+const ba = src.indexOf('const BOOKS='), BOOKS = eval(src.slice(ba + 12, src.indexOf('\n];', ba) + 2));
+const usedK = new Set(), moji = t => t.replace(/\[\[|\]\]/g, '');
+for (const b of BOOKS.filter(b => /^\d+$/.test(b.k))) {
+  const R = b.items.flatMap(([k]) => (SHEETS[k]?.secs || []).flatMap((c, q) => c.items.map((x, i) => ({ k, w: `${SHEETS[k].title} ${q + 1}-${i + 1}`, ...gyou(x.s || x) }))));
+  R.forEach((x, i) => R.slice(i + 1).forEach(y => {
+    if (x.k === y.k || !kasanaru(x, y)) return;
+    const e = KASANARI.find(([ks, go]) => [x.k, y.k].every(k => ks.split(' ').includes(k)) && [x, y].every(r => moji(r.t).includes(go)));
+    if (e) usedK.add(e);
+    else bad.push(`重なり（どちらかのシートにまとめる）：${x.w}「${x.t}」と ${y.w}「${y.t}」`);
+  }));
+}
+for (const e of KASANARI) {
+  if (!e[2]) bad.push(`重なりの一覧の行に理由がない：${e.join('／')}`);
+  if (!usedK.has(e)) bad.push(`もう重ならない行が一覧に残っている（scripts/kuran-ok.mjs から消す）：${e.slice(0, 2).join('／')}`);
+}
 // drill の選択式（控えも）。答えがほかの所に見えている型は、一緒に空ける組まで見る check-questions.mjs がかける。
 // 空欄が並ぶ型は、アプリが並んだ2つを同時に空けないので当てない（shaichi-ch1-2.html の senNg）。
 // ⑪キーワードは用語を1つ答える形で、言い方の型が無いので外す
@@ -119,4 +144,4 @@ if (bad.length) {
   bad.slice(0, 40).forEach(b => console.log('  ' + b));
   process.exit(1);
 }
-console.log(`PASS check-kuran: シートの空欄${n}・選択式の空欄${d}（読んで通した ${OK.length}・直す予定 ${MADA.length}）、試しの文${tameshi}`);
+console.log(`PASS check-kuran: シートの空欄${n}・選択式の空欄${d}（読んで通した ${OK.length}・直す予定 ${MADA.length}）、重なりを残す組${KASANARI.length}、試しの文${tameshi}`);

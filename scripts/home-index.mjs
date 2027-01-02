@@ -18,10 +18,11 @@ export function buildIndex() {
       end: Math.max(b.ready ? 0 : b.end, ...q.map((x) => +x.page || 0))};
   });
   const SHEETS = ev(cut(sh, 'const SHEETS={', '\n};'), 'SHEETS'), SB = ev(cut(sh, 'const BOOKS=[', '\n];'), 'BOOKS');
+  const namer = ev(cut(sh, 'const GONE={', 'return k}};'), 'namer');   // 空欄の名前は、sheet と同じ作り方で付ける
   const sheets = SB.flatMap((b) => b.items.filter(([k]) => SHEETS[k]).map(([k, n]) => {
-    const secs = SHEETS[k].secs, c = {};
+    const secs = SHEETS[k].secs, nm = namer(k);
     const keys = secs.flatMap((x) => x.items.flatMap((i) => [...(typeof i === 'string' ? i : i.s).matchAll(/\[\[(.+?)\]\]/g)]
-      .map(([, a]) => a + '#' + (c[a] = (c[a] || 0) + 1))));
+      .map(([, a]) => nm(a))));
     // 節ごとの [空欄の数, [始めのページ, 終わりのページ], …]。横断は冊がまたがるので、ページを持たせない
     const one = /^\d+$/.test(b.k);
     const sec = secs.map((x) => [x.items.reduce((a, i) => a + ((typeof i === 'string' ? i : i.s).match(/\[\[.+?\]\]/g) || []).length, 0),
