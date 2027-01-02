@@ -88,6 +88,8 @@ button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 .mode-fill .b.show{color:var(--ink);font-weight:700}
 .mode-fill .b.show.v1{color:light-dark(#1b7f4b,#5fd39a)}
 .mode-fill .b.show.v0{color:light-dark(#d32020,#ff7b7b)}
+.goro{display:none;margin-left:4px;font-size:.82em;color:var(--mute)}
+.mode-ans .goro,.mode-fill .b.show+.goro,.mode-fill .b.show+.mk2+.goro{display:inline-block}
 .b:focus-visible{outline:2px solid #4c8dff;outline-offset:1px}
 .fig{margin:5px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:4px;break-inside:avoid}
 .fig figcaption b{display:block;font-size:12.5px;line-height:1.4}
@@ -118,6 +120,7 @@ footer.src{font-size:10px;color:var(--mute);border-top:1px solid var(--line);mar
   .mode-ans .b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .lines{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .mode-fill .b.show{color:transparent!important;background:none}
+  .mode-fill .goro{display:none!important}
   .mode-fill .b:not(.given){width:var(--bw);height:15px;line-height:13px;white-space:nowrap;overflow:hidden;vertical-align:-3px}
   .sec{margin:0 0 6px}
   .sec li{font-size:10.6px;line-height:1.62;margin:1px 0}
@@ -3201,6 +3204,10 @@ const mkLast=(t,k)=>mkHist(t,k).slice(-1);
 /* 外した空欄の名前。後ろに同じ答えの語があるときに書く。番号を飛ばすので、後ろの空欄の記録がずれない */
 const GONE={rourei:['65#3']};
 const namer=t=>{const c={},g=GONE[t]||[];return a=>{let k;do{c[a]=(c[a]||0)+1;k=a+'#'+c[a]}while(g.includes(k));return k}};
+/* 語呂。答えの文字には含めず、空欄の名前ごとに持つ（シート → {答えの語#何回目か: 語呂}）。答えが見えているときだけ、そばに出す */
+const GORO={
+ n_hokenryo:{'18,290円#1':'いや、肉を'}
+};
 const KEYS={};for(const t in SHEETS){const nm=namer(t);KEYS[t]=SHEETS[t].secs.flatMap(x=>x.items.flatMap(i=>[...(typeof i==='string'?i:i.s).matchAll(/\[\[(.+?)\]\]/g)].map(m=>nm(m[1]))))}
 const tally=t=>{let ok=0,ng=0,at=0;KEYS[t].forEach(k=>{const v=mkLast(t,k);if(!v)return;if(v==='1')ok++;else ng++;at=Math.max(at,M.d[t][k][1])});return {ok,ng,at,n:KEYS[t].length}};
 /* 一覧に出す正答率と最後にした日。正答率は切り捨て（全部○のときだけ100%） */
@@ -3209,7 +3216,7 @@ let nameOf=namer(S.t);
 const blank=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,a)=>{
   const k=nameOf(a),v=S.m==='fill'?mkLast(S.t,k):'',given=S.m==='fill'&&M.only&&v==='1';
   if(given)return `<span class="b given">${a}</span>`;
-  return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}">${a}</span>`});
+  return `<span class="b${v?' r'+v:''}" data-k="${k}" role="button" tabindex="0" aria-label="答えを表示${v?'（前回は'+(v==='1'?'○':'×')+'）':''}">${a}</span>`+((GORO[S.t]||{})[k]?`<small class="goro">語呂：${esc(GORO[S.t][k])}</small>`:'')});
 function paintMarks(){
   document.querySelectorAll('#tabs [data-t]').forEach(b=>{const t=b.dataset.t;if(!KEYS[t])return;const c=tally(t);let e=b.querySelector('.mk');if(!e){e=document.createElement('small');e.className='mk';b.append(e)}e.textContent=mkText(c)});
   const c=KEYS[S.t]?tally(S.t):null;

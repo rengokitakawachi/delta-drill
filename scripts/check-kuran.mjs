@@ -103,6 +103,13 @@ for (const k in SHEETS) SHEETS[k].secs.forEach((c, q) => {
     }
   });
 });
+// 語呂は空欄の名前（答えの語#何回目か）で持つ。答えの語を替えて、行き先が無くなっていないか
+const cutTo = (h, e) => { const i = src.indexOf(h); return src.slice(i, src.indexOf(e, i) + e.length); };
+const namer = eval(`(()=>{${cutTo('const GONE=', 'return k}};')}return namer})()`), GORO = eval(`(()=>{${cutTo('const GORO=', '\n};')}return GORO})()`);
+for (const k in GORO) {
+  const nm = namer(k), K = (SHEETS[k]?.secs || []).flatMap(c => c.items.flatMap(x => [...(x.s || x).matchAll(/\[\[(.+?)\]\]/g)].map(m => nm(m[1]))));
+  for (const a in GORO[k]) if (!K.includes(a)) bad.push(`語呂の行き先の空欄が無い：${k} ${a}`);
+}
 // 同じ冊の別のシートとの重なり（横断は、比べるために同じ値を並べるので外す）
 const ba = src.indexOf('const BOOKS='), BOOKS = eval(src.slice(ba + 12, src.indexOf('\n];', ba) + 2));
 const usedK = new Set(), moji = t => t.replace(/\[\[|\]\]/g, '');
