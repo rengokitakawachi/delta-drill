@@ -209,12 +209,12 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   page('07', 20, 0); g('⑫', 10); is('知らない冊の範囲', T3(), '0'); G = null;
   is('読んだページは、この画面の入力を開く', row(3).form, true);
   // 今日の復習
-  const rv = () => { const r = row(4); return `${show(r)}${r.names.length > 1 ? r.names.map((x) => ` ${x.name.slice(2)}${x.ng ? '×' : '残'}${x.left}`).join('') : ''}`; };
+  const rv = () => { const r = row(4); return `${show(r)}${r.names.length > 1 ? r.names.map((x) => ` ${x.name.slice(2)}${/&ng=1$/.test(x.href) ? '×' : '残'}${x.left}`).join('') : ''}`; };
   const lf = () => row(4).names.reduce((a, x) => a + x.left, 0);   // 残りの空欄の数
   reset(); W(19, 12); page('01', 19, 88); W(20, 12); is('今日のページがまだ・×も無い', `${rv()} ${row(4).s} ${row(4).form}`, '未 今日のページを入れると出ます true');
   page('01', 20, 0); is('取り消しだけ', rv(), '未'); page('01', 20, 88); is('進んでいないページを入れた', rv(), 'なし完');
   const r7 = () => { reset(); W(1, 12); end('07'); W(19, 12); };   // ⑦を出しておき、①のシートが今日の2枚に入らないようにする
-  r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); is('持ち越しの×だけ・ページはまだ', `${rv()} ${row(4).s} ${row(4).href}`, '0/1 ① 解雇の制限と予告　×4 sheets.html?t=l_kaiko&ng=1');
+  r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); is('持ち越しの×だけ・ページはまだ', `${rv()} ${row(4).s} ${row(4).href}`, '0/1 ① 解雇の制限と予告 sheets.html?t=l_kaiko&ng=1');
   put('l_kaiko', '1', (i) => i === 0); is('×を○にした', `${rv()} ${lf()}`, '0/1 3'); put('l_kaiko', '0', (i) => i === 1); is('×をまた×にした', `${rv()} ${lf()}`, '0/1 2'); put('l_kaiko', '1', (i) => i === 1); is('付け直した', `${rv()} ${lf()}`, '0/1 2');
   put('l_kaiko', '0', (i) => i === 10); is('持ち越しでない空欄を解いた', `${rv()} ${lf()}`, '0/1 2');
   put('l_kaiko', '1', (i) => i < 4); is('持ち越しは全部・ページがまだ', `${rv()} ${row(4).s}`, '1/1 今日のページを入れると出ます');
@@ -222,10 +222,15 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); page('01', 20, 88);
   const P0 = plan(), want = (() => { const u = new Set(); for (const x of [...P0.ng, ...P0.range]) x.keys.forEach((k) => u.add(x.s.k + k)); return u.size; })();
   is('範囲と×を合わせる', `${row(4).now}/${row(4).goal} ${lf()}`, `0/${new Set([...P0.ng, ...P0.range].map((x) => x.s.k)).size} ${want}`); if (row(4).names.length < 2) fail('2枚以上の試しになっていない');
+  // 名前の行と読み上げは、シートの名前か枚数だけ。空欄の数を出さない
+  vm.runInContext((line(home, /const esc=.*/) + line(home, /const nameRow=.*/)).replace(/const /g, 'var '), H);
+  const onlyName = (w) => { for (const r of todo().rows) { const L = r.names || r.list || []; if (!L.length) continue; H.L = L;
+    is(`${w}・${r.t}の名前の行`, vm.runInContext('L.map(nameRow).join("|")', H).replace(/<[^>]*>/g, ''), L.map((x) => I.sheets.find((s) => x.href.split(/[=&]/)[1] === s.k)).map((s) => `${s.mark} ${s.n}`).join('|'));
+    is(`${w}・${r.t}の読み上げ`, [].concat(r.s).join(), r.names ? (L.length > 1 ? `残り ${L.length}枚` : L[0].name) : L.map((x) => x.name).join()); } };
   // 復習のシートの名前。1枚でも出し、済んだら出さない。3枚までは全部、4枚からは畳む
   for (const k of [0, 1, 3, 4, 6]) {
     r7(); page('01', 19, 88); const a = list('01').slice(0, k); a.forEach((x) => full(x, 2)); W(20, 12); page('01', 20, 88); const r = row(4);
-    is(`${k}枚の日の名前`, r.names.map((x) => `${x.name}×${x.left} ${x.href}`).join(), a.map((x) => `① ${sh(x).n}×2 sheets.html?t=${x}&ng=1`).join()); is(`${k}枚の日に畳む`, !!r.list, k > 3);
+    is(`${k}枚の日の名前`, r.names.map((x) => `${x.name}×${x.left} ${x.href}`).join(), a.map((x) => `① ${sh(x).n}×2 sheets.html?t=${x}&ng=1`).join()); is(`${k}枚の日に畳む`, !!r.list, k > 3); onlyName(`${k}枚の日`);
     a.forEach((x) => put(x, '1', (i) => i < 1)); is(`${k}枚とも途中まで`, `${show(row(4))} ${lf()}`, k ? `0/${k} ${k}` : 'なし完 0');   // 途中までのシートは数えない
     a.forEach((x, j) => { put(x, '1', (i) => i < 2); if (j < k - 1) is(`${k}枚のうち${j + 1}枚済んだ`, `${show(row(4))} ${lf()}`, `${j + 1}/${k} ${k - j - 1}`); });
     is(`${k}枚とも済んだ`, `${show(row(4))} ${row(4).unit} ${row(4).names.length}`, `${k ? `${k}/${k}` : 'なし'}完 枚 0`);
