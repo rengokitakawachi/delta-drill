@@ -61,12 +61,8 @@ padding:13px 14px;text-align:left;font-size:14px;font-weight:700;cursor:pointer}
 .rangehd button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--sub);border-radius:8px;padding:4px 9px;font-size:11px}
 .rangehd button+button{margin-left:0}
 .readrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-bottom:8px}   /* 読んだページ（2026-10-22） */
-.readrow select,.readrow input{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:4px 6px;font-size:12px}
-.readrow input{width:64px}
-.readrow button{background:var(--acc);border:none;color:#04121f;border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:700}
 .readrow #rdNow{flex-basis:100%;font-size:11px}
 .readrow b{color:var(--txt)}
-.readrow button.undo{background:none;border:1px solid var(--line);color:var(--sub);font-weight:400}
 .chgrid{display:grid;align-items:stretch;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}   /* 章の札。幅をそろえる（誤り箇所の .chips とは別） */
 .chsel{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:6px 9px;font-size:12.5px;font-weight:700;text-align:left;line-height:1.35}
 .chsel small{display:block;font-weight:400;font-size:10.5px;color:var(--sub)}
@@ -348,9 +344,6 @@ body.incard header{display:none}
   <div class="panel">
     <h2>出題</h2>
     <div class="readrow" id="rdRow"><b id="rdBook"></b>の読んだページ
-      <select id="rdDay"><option value="0">今日</option><option value="1">昨日</option></select>
-      p.<input id="rdP" type="number" inputmode="numeric" min="1"> まで <button onclick="saveRead()">記録</button>
-      <button class="undo" onclick="clearRead()">取り消し</button>
       <span id="rdNow"></span></div>
     <div class="rangehd">範囲：<b id="rangeN">全章</b>
       <button onclick="rangeSet(true)">全選択</button><button onclick="rangeSet(false)">選択解除</button></div>
@@ -524,7 +517,7 @@ let Q=[], CHS=[], YKS={};   // YKS: 横断の比較（論点の名前→{t,r}）
 /* 版スタンプ。VER は「この行を伏せたファイル内容」の sha256 先頭8桁で、
    npm test（scripts/version-stamp.mjs）が一致を強制する。
    内容を変えれば必ず変わるので、画面の値を見れば新旧を判別できる。 */
-const VER='ce624b03';
+const VER='c98de126';
 const KEY=BOOK.key;                    // 手元の記録の保存先（冊ごと）
 const LV=['未学習','要復習','不安あり','覚えた','完璧'];
 const LVC=['#64748b','#ef4444','#eab308','#22c55e','#3b82f6'];
@@ -559,6 +552,7 @@ function saveS(){
    n/t は日付が変わると 0 に戻るため、確定した日の値をここに残す。
    GitHub Actions の delta-study-sync がこれを読んで app history log に書き出す。 */
 /* 読んだページ（2026-10-22 木下氏）。日付→{p:その日に読み終えたページ, at:記録した時刻}。
+   入力と送信はトップページ（home.html）がする（2027-01-02 木下氏）。ここは読むだけで、送らない（古い値で上書きしないため）。
    日付はアプリ全体と同じ 3:00 区切り。同期で sync/{code}.<冊のフィールド>.read に載り、
    毎晩の delta-study の同期が学習記録（実績・current_position）に写す。
    出題は、記録のうちいちばん先のページまでに絞る。 */
@@ -601,34 +595,21 @@ let S=ALL?null:SB[BOOK.no];
    その冊を読み込んでいないときは、端末の記録とクラウドから読んだページと答えた記録だけを読む（ここでは書かない）。 */
 const XR={};
 for(const b of BOOKS) if(b.ready && !SB[b.no]){ const s=loadS(b.key); XR[b.no]={p:s.p||{}, read:s.read||{}}; }
+/* トップページで入れた読んだページ（{冊:{日付:{p,at}}}）を、日付ごとに新しい方で取り込む */
+function adoptRead(){
+  let o,ch=false; try{o=JSON.parse(localStorage.getItem('dd_read_v1'))||{};}catch(e){o={};}
+  for(const no in o){ const s=SB[no]||XR[no]; if(!s) continue;
+    for(const k in o[no]){ const r=o[no][k]||{}, l=s.read[k]; if(typeof r.p==='number' && (!l || (r.at||0)>(l.at||0))){ s.read[k]={p:r.p, at:r.at||0}; ch=true; } } }
+  return ch;
+}
+adoptRead();
 function stR(no){ return (no&&(SB[no]||XR[no]))||S; }
 function pb(q){ return q.sb||q._b; }
 function stOf(id){ return ALL ? (SB[IDB[id]]||{p:{}}) : S; }
 function rec(id){ return stOf(id).p[id]; }
-function readDay(back){ const d=dayD(); d.setDate(d.getDate()-(back||0)); return ymd(d); }
 function readMax(no){ const s=stR(no); let m=0; for(const k in s.read) m=Math.max(m,(s.read[k]||{}).p||0); return m; }
 /* 最後まで読んだ冊（その冊の問題の最後のページまで読んだ）。出題範囲の表示に読んだページを書かない（2026-12-19 木下氏） */
 function readEnd(no){ const m=readMax(no); if(!m) return false; let t=0; for(const q of Q) if(pb(q)===no) t=Math.max(t,+q.page||0); return t>0 && m>=t; }
-function saveRead(){
-  const el=document.getElementById('rdP'), v=parseInt(el.value,10);
-  if(!(v>0)){ alert('読み終えたページを数字で入れてください'); return; }
-  const day=readDay(+document.getElementById('rdDay').value||0);
-  // 冊の入れ間違いを防ぐため、冊と日付を見せて確かめる（2026-10-22 ①の分を⑩に入れた件）
-  if(!confirm(`${BOOK.mark}${BOOK.name} に、${+day.slice(5,7)}/${+day.slice(8,10)} の分「p.${v} まで」を記録します。`)) return;
-  S.read[day]={p:v, at:Date.now()}; lg('read',{day:day,p:v});
-  el.value=''; saveS(); renderHome();
-}
-/* 取り消し。消すのではなく p:0（取り消し済み）を新しい時刻で書く。
-   消しただけだと、ほかの端末やクラウドに残った値が同期で戻ってくるため。
-   p:0 の日は、出題の上限にも学習記録にも使わない。 */
-function clearRead(){
-  const day=readDay(+document.getElementById('rdDay').value||0), r=S.read[day];
-  const md=`${+day.slice(5,7)}/${+day.slice(8,10)}`;
-  if(!r||!r.p){ alert(`${BOOK.mark}${BOOK.name} の ${md} の記録はありません`); return; }
-  if(!confirm(`${BOOK.mark}${BOOK.name} の ${md} の記録「p.${r.p} まで」を取り消します。`)) return;
-  S.read[day]={p:0, at:Date.now()}; lg('read_undo',{day:day,p:r.p});
-  saveS(); renderHome();
-}
 /* 日付の切り替え。以前は開いたときだけ確かめていたため、前の日から開いたままの画面で
    翌朝解くと、その分が前の日に足され、開き直すと今日が0問になった（2026-10-17 iPad）。
    いまは開いたとき・答えるとき・画面に戻ったときに確かめる。 */
@@ -660,7 +641,7 @@ function fixTodayN1(s){
 }
 for(const no in SB){ const s=SB[no]; pruneLog(s.daily); pruneLog(s.log); if(typeof s.t!=='number') s.t=0; }
 if(rollDay()|fixTodayN()) saveS();
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && rollDay()){ saveS(); if(typeof renderHome==='function' && document.getElementById('home').style.display!=='none') renderHome(); } });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState!=='visible') return; const rd=adoptRead(); if(rollDay()||rd){ saveS(); if(typeof renderHome==='function' && document.getElementById('home').style.display!=='none') renderHome(); } });
 
 /* ===== 時間計測 ===== */
 /* 1問の学習時間（2026-10-17 木下氏）＝問題が出てから「次の問題」「中断」を押すまで。解説を読む時間も入れる。
@@ -966,7 +947,7 @@ function renderHome(){
       +`<small>${qs.length}問・定着${p.toFixed(0)}%${un?`・未${un}`:''}</small><span class="mb" style="--p:${Math.max(p,1.5).toFixed(1)}%"></span></button>`;
   }).join('');
   document.getElementById('allN').innerHTML=`定着度に関係なく全${QR().length}問`;
-  /* 全体のときは、範囲を選ぶボタン・章の一覧・読んだページの入力を出さない（読んだページは問題集を選んで入れる） */
+  /* 全体のときは、範囲を選ぶボタン・章の一覧・読んだページを出さない */
   document.getElementById('rdRow').style.display=(ALL||BOOK.kw)?'none':'';
   document.getElementById('chlist').style.display=ALL?'none':'';
   document.querySelectorAll('.rangehd button').forEach(e=>e.style.display=ALL?'none':'');
@@ -1209,10 +1190,10 @@ function pushNow(){
   /* 学習記録の中身が前回と同じなら送らない。
      ループが再発しても、ここで必ず止まる。診断ログは変化判定に入れない
      （ログが増えただけで送信が起きると、それ自体がループの燃料になる）。 */
-    const body=JSON.stringify({p:s.p, day:s.day, n:s.n, t:s.t, daily:s.daily, log:s.log, read:s.read, lv:s.lv});
+    const body=JSON.stringify({p:s.p, day:s.day, n:s.n, t:s.t, daily:s.daily, log:s.log, lv:s.lv});
     if(body===lastPushed[b.no]) continue;
     lastPushed[b.no]=body;
-    out[b.field]={p:s.p, day:s.day, n:s.n, t:s.t, daily:s.daily, log:s.log, read:s.read, lv:s.lv, diag:readLog().slice(-60), ts:Date.now()};
+    out[b.field]={p:s.p, day:s.day, n:s.n, t:s.t, daily:s.daily, log:s.log, lv:s.lv, diag:readLog().slice(-60), ts:Date.now()};
     np+=nP(s.p); nn+=s.n||0;
   }
   allowEmptyPush=false;
@@ -1414,7 +1395,7 @@ window.addEventListener('error',ev=>lg('js_error',{m:String(ev.message).slice(0,
 window.addEventListener('unhandledrejection',ev=>lg('promise_reject',{m:String(ev.reason).slice(0,90)}));
 document.addEventListener('visibilitychange',()=>lg('vis',document.visibilityState));
 window.addEventListener('pagehide',ev=>lg('pagehide',{persisted:ev.persisted}));
-window.addEventListener('pageshow',ev=>lg('pageshow',{persisted:ev.persisted}));
+window.addEventListener('pageshow',ev=>{ lg('pageshow',{persisted:ev.persisted}); if(ev.persisted && adoptRead() && document.getElementById('home').style.display!=='none') renderHome(); });
 window.addEventListener('freeze',()=>lg('freeze'));
 window.addEventListener('resume',()=>lg('resume_evt'));
 window.addEventListener('storage',ev=>lg('storage_evt',{k:ev.key,newNull:ev.newValue===null}));
@@ -1945,7 +1926,7 @@ function loadBook(){
 }
 adoptCodeFromURL();
 renderHome();
-/* トップページ（home.html）のボタンから、そのまま出題を始める（?go=resume・auto）か、読んだページの入力を開く（?go=read）。
+/* トップページ（home.html）のボタンから、そのまま出題を始める（?go=resume・auto）。
    ほかの端末で解いた分を取り込む前に選ぶと、解いたばかりの問題が出るので、続きから以外は最初の同期を待つ（長くて5秒）。
    開き直したときにまた始まらないように、印は先に消す。 */
 const GO=urlParam('go');
@@ -1953,7 +1934,6 @@ if(GO) try{ history.replaceState(null,'',location.pathname); }catch(e){}
 function goFromTop(){
   if(!Q.length) return;
   if(GO==='resume'){ resume(); return; }
-  if(GO==='read'){ document.getElementById('rdRow').scrollIntoView({block:'center'}); document.getElementById('rdP').focus({preventScroll:true}); return; }
   if(GO!=='auto') return;
   const t0=Date.now();
   (function wait(){

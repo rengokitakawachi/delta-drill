@@ -37,7 +37,7 @@ function records(now) {   // 手元とクラウドの仮の記録。段階・前
     };
     local[b.key] = JSON.stringify(mk()); cloud[b.field] = mk();
   });
-  local.range_01 = '[1,2]';
+  local.range_01 = '[1,2]'; local.dd_read_v1 = JSON.stringify({'01': {[ymd(now)]: {p: 99, at: now}, [ymd(now - 864e5 * 5)]: {p: 0, at: 1}}, '05': {[ymd(now)]: {p: 12, at: now}}});   // トップページで入れた分
   for (const s of I.sheets) if (rnd(2)) { marks[s.k] = {}; const c = {}; for (const k of [...s.keys, '消えた語#1']) { if (rnd(2)) marks[s.k][k] = [['1', '01', '0', ''][rnd(4)], now - rnd(1e9)]; if (rnd(2)) c[k] = [['1', '0'][rnd(2)], now - rnd(1e9)]; } cloud.delta_sheet[s.k] = JSON.stringify(c); }
   local.sheetMarks = JSON.stringify(marks);
   const secs = () => { const o = {}; for (let d = 0; d < 9; d++) if (rnd(3)) o[ymd(now - 864e5 * d)] = rnd(4000); return o; };
@@ -60,11 +60,12 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   for (const b of I.books) {
     const q = QB[b.no].map((x) => ({...x, _b: b.no}));
     const D = vm.createContext({...base(), Q: q, no: b.no, remoteAll: cloud, books: I.books});
-    vm.runInContext(['dayD', 'ymd', 'today', 'readMax', 'readEnd', 'stR', 'pb', 'stOf', 'rec', 'box', 'hist', 'daysSince', 'due', 'QS', 'QA', 'QR', 'QD', 'typeOn', 'inRange', 'bookAnswered', 'waitPerfect', 'dueList', 'todayAll', 'loadS', 'normS', 'mergeRemote', 'rollDay1', 'pruneLog', 'nP'].map(fn).join('\n')
+    vm.runInContext(['dayD', 'ymd', 'today', 'readMax', 'readEnd', 'stR', 'pb', 'stOf', 'rec', 'box', 'hist', 'daysSince', 'due', 'QS', 'QA', 'QR', 'QD', 'typeOn', 'inRange', 'bookAnswered', 'waitPerfect', 'dueList', 'todayAll', 'loadS', 'normS', 'mergeRemote', 'rollDay1', 'pruneLog', 'nP', 'adoptRead'].map(fn).join('\n')
       + line(app, /const DAY_SHIFT_H=.*/) + '\n' + line(app, /const PERFECT_GAP=\d+;/) + line(app, /const IV=\[[\d,]+\];/) + line(app, /const LOG_KEEP_DAYS=\d+;/)
       + `function fixTodayN1(){}
         var ALL=false,remoteDiag,IDB={},BOOKS=books,answeredBook={},SB={},XR={},BOOK=books.find(b=>b.no===no);
         for(const b of books){const s=normS(loadS(b.key));if(typeof s.t!=='number')s.t=0;rollDay1(s);mergeRemote(s,remoteAll[b.field]||{});if(b.no===no)SB[no]=s;else XR[b.no]={p:s.p,read:s.read}}
+        adoptRead();
         var S=SB[no],RANGE=new Set(JSON.parse(localStorage.getItem('range_'+no)||'[]'));`, D);
     const d = (c) => vm.runInContext(c, D), h = (c) => vm.runInContext(c, H);
     same('今日の問題数', d('todayAll().n'), h('I.books.reduce((a,b)=>a+R[b.no].n,0)'));
@@ -180,10 +181,10 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
     reset(); W(20, 12); page('07', 19, E('07') - 6); is('次の冊がまだ無い', show(row(3)), '0/6'); page('07', 20, E('07')); is('最後まで読んだ', show(row(3)) + row(3).s, '6/6完⑦国年法　読了');
     W(21, 12); is('読む冊が無い日', show(row(3)), 'なし完'); is('読む冊が無い日は、ページを待たない', show(row(4)), 'なし完');
   }
-  is('読んだページを開く', row(3).href, 'shaichi-ch1-2.html?b=07&go=read');
+  is('読んだページは、この画面の入力を開く', row(3).form, true);
   // 今日の復習
   const rv = () => { const r = row(4); return `${show(r)}${r.list ? r.list.map((x) => ` ${x.name.slice(2)}${x.ng ? '×' : '残'}${x.left}`).join('') : ''}`; };
-  reset(); W(19, 12); page('01', 19, 88); W(20, 12); is('今日のページがまだ・×も無い', `${rv()} ${row(4).s} ${row(4).href}`, '未 今日のページを入れると出ます shaichi-ch1-2.html?b=01&go=read');
+  reset(); W(19, 12); page('01', 19, 88); W(20, 12); is('今日のページがまだ・×も無い', `${rv()} ${row(4).s} ${row(4).form}`, '未 今日のページを入れると出ます true');
   page('01', 20, 0); is('取り消しだけ', rv(), '未'); page('01', 20, 88); is('進んでいないページを入れた', rv(), 'なし完');
   const r7 = () => { reset(); W(1, 12); end('07'); W(19, 12); };   // ⑦を出しておき、①のシートが今日の2枚に入らないようにする
   r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); is('持ち越しの×だけ・ページはまだ', `${rv()} ${row(4).s} ${row(4).href}`, '0/4 ① 解雇の制限と予告　×4 sheets.html?t=l_kaiko&ng=1');
@@ -210,6 +211,39 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   W(21, 2, 59); is('3:00 の前は終わったまま', all4(60), '完完完完 4/4 次0'); W(21, 3, 0); is('3:00 で始めに戻る', all4(0), '未未未未 0/4 次1');
   // 前の日の状態を持たない古い記録（1回だけ・何回か）
   reset(); W(20, 12); store.sheetMarks = JSON.stringify({l_kaiko: {[sh('l_kaiko').keys[0]]: ['11', now]}, l_heikin: {[sh('l_heikin').keys[0]]: ['1', now - 864e5]}}); is('前の形の記録', `${two().split(',')[0]} ${ng()}`, 'l_heikin ');
+}
+// 読んだページの入力。2台と1つのクラウドを作り、home.html の記録と送信をそのまま動かす
+{
+  let now = new Date(2027, 0, 20, 12).getTime(), doc = {}, net = true, sets = [];
+  const copy = (x) => JSON.parse(JSON.stringify(x)), is = (what, got, want) => { n++; if (got !== want) fail(`${what}：出た ${got} ／ 正しくは ${want}`); };
+  const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = copy(b[k]); };
+  class Clock extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }
+  const code = home.slice(home.indexOf('const TB=()'), home.indexOf('const rdFill=')) + home.slice(home.indexOf('function rdSave('), home.indexOf("$('rd').addEventListener('submit'")) + home.slice(home.indexOf('const newer='), home.indexOf('const retry='));
+  const device = () => {
+    const store = {}, el = {rdB: {value: ''}, rdD: {value: ''}};
+    const ref = {}, t = {get: async () => ({exists: true, data: () => copy(doc)}), set: (r, o, m) => { if (!m || !m.merge) fail('読んだページを merge なしで書いている'); sets.push(copy(o)); merge(doc, o); }};
+    const H = vm.createContext({I, Date: Clock, localStorage: {getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}, $: (i) => el[i], alert: fail, code: () => 'x', render() {},
+      firebase: {firestore: () => ({collection: () => ({doc: () => ref}), runTransaction: async (f) => { if (!net) throw Error('offline'); await f(t); }})}});
+    vm.runInContext(`${CALC};var cloud=null,ready=true,sending=false,again=false;${code}`, H);
+    const wait = () => new Promise((r) => setTimeout(r, 0));
+    return {store, H, sync: async () => { H.cloud = copy(doc); vm.runInContext('send()', H); await wait(); },
+      put: async (no, p, back = 0) => { el.rdB.value = no; el.rdD.value = vm.runInContext(`(d=>{d.setDate(d.getDate()-${back});return ymd(d)})(dayD())`, H); vm.runInContext(`rdSave(${p})`, H); await wait(); },
+      max: (no) => vm.runInContext(`readMax(recOf(I.books.find(b=>b.no==='${no}'),cloud))`, H)};
+  };
+  const f7 = I.books.find((b) => b.no === '07').field, at = (d) => (((doc[f7] || {}).read || {})[d] || {}).p;
+  doc = {[f7]: {p: {'07-001': {b: 2}}, n: 9, read: {'2027-01-18': {p: 80, at: now - 2 * 864e5}}}, delta_sheet: {a: '1'}, studyplus: {at: 1}};
+  const before = copy(doc), A = device(), B = device(); await A.sync(); await B.sync();
+  is('前に入れたページが見える', A.max('07'), 80); is('開いただけでは書かない', sets.length, 0);
+  await A.put('07', 95); is('入れたページが届く', at('2027-01-20'), 95); is('書くのは、その冊のその日だけ', JSON.stringify(sets), JSON.stringify([{[f7]: {read: {'2027-01-20': {p: 95, at: now}}}}]));
+  { const d = copy(doc); delete d[f7].read['2027-01-20']; is('ほかの記録は変わらない', JSON.stringify(d), JSON.stringify(before)); }
+  net = false; now += 6e4; await A.put('07', 97); is('電波が無い間は届かない', at('2027-01-20'), 95); is('電波が無くても、この端末では見える', A.max('07'), 97);
+  net = true; now += 6e4; await B.sync(); await B.put('07', 99); now += 6e4; await A.sync(); is('古い方で上書きしない', at('2027-01-20'), 99); is('新しい方が見える', A.max('07'), 99);
+  net = false; now += 6e4; await A.put('06', 20); net = true; { const k = A.store.dd_read_v1, C = device(); C.store.dd_read_v1 = k; await C.sync(); } is('電波が戻って開き直すと送る', doc[I.books.find((b) => b.no === '06').field].read['2027-01-20'].p, 20);
+  B.H.cloud = copy(doc); now += 6e4; await B.put('07', 0); await A.sync(); is('取り消し', `${at('2027-01-20')} ${A.max('07')}`, '0 80');
+  doc[f7].read['2027-01-20'] = {p: 90, at: now + 6e5}; await A.sync(); await A.put('07', 91); is('時計の進んだ端末の分も直せる', at('2027-01-20'), 91);
+  await A.put('07', 85, 1); is('昨日の分', at('2027-01-19'), 85);
+  now = new Date(2027, 0, 21, 2, 59).getTime(); await A.put('05', 30); now = new Date(2027, 0, 21, 3).getTime(); await A.put('05', 40); is('1日の区切りは 3:00', JSON.stringify(Object.entries(doc[I.books.find((b) => b.no === '05').field].read).map(([d, r]) => [d, r.p])), '[["2027-01-20",30],["2027-01-21",40]]');
+  const push = fn('pushNow'); if (/read:\s*s\.read/.test(push)) fail('ドリルが読んだページを送っている（トップページで入れた分を古い値で上書きする）');
 }
 // 統計・白書の記事（data/news.json）。載せてよい項目だけか、先の日の分を出さないか
 {
