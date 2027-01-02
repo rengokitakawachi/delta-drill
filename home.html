@@ -53,6 +53,10 @@ h1 span{font-size:17px;color:var(--mute)}
 .sub a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 16px 6px 54px;border-top:1px solid var(--line);font-size:15px}
 .sub a:first-child{border-top:0}
 .sub b{flex:none;font-size:14px}.sub .x{color:var(--ng)}
+.nm{padding:2px 0 6px}
+.nm a,.nm button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:32px;padding:0 16px 0 54px;font-size:13px;line-height:1.3;text-align:left}
+.nm b{flex:none}.nm .x{color:var(--ng)}.nm button{color:var(--mute)}
+.nm :focus-visible{outline-offset:-3px}
 .rd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
 .rd[hidden],.rd button[hidden],.rd p:empty{display:none}
 .rd select,.rd input{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--edge);border-radius:8px;min-height:44px;padding:0 10px}
@@ -123,8 +127,8 @@ h2{font-size:15px}
 .in{border-top:1px solid var(--line)}.in .box{border-radius:0;box-shadow:none}.in h2{margin:0;padding:12px 14px 0;font-size:14px}.in .note{margin:0;padding:0 14px 10px}.in .box+.box,.in .note+.box{margin:0;border-top:1px solid var(--line)}
 .msg{margin-top:16px;padding:14px;background:var(--paper);border-radius:14px;font-size:14px}
 .msg button{display:block;min-height:44px;margin-top:10px;padding:0 14px;border:1px solid var(--edge);border-radius:8px;font-weight:700}
-@media(max-width:359px){.row{padding:4px 10px;gap:8px}.v{font-size:12px}.v b{font-size:18px}.sub a{padding:6px 10px 6px 44px}}
-@media(min-width:700px){.nav{grid-template-columns:repeat(5,1fr)}.nav a:nth-child(n){grid-column:auto}main{padding:calc(36px + env(safe-area-inset-top)) 48px 40px}.row{padding:4px 24px;gap:16px}.sub a{padding:6px 24px 6px 66px}.bars button{font-size:13px}.lg{min-height:20px}}
+@media(max-width:359px){.row{padding:4px 10px;gap:8px}.v{font-size:12px}.v b{font-size:18px}.sub a{padding:6px 10px 6px 44px}.nm a,.nm button{padding:0 10px 0 44px}}
+@media(min-width:700px){.nav{grid-template-columns:repeat(5,1fr)}.nav a:nth-child(n){grid-column:auto}main{padding:calc(36px + env(safe-area-inset-top)) 48px 40px}.row{padding:4px 24px;gap:16px}.sub a{padding:6px 24px 6px 66px}.nm a,.nm button{padding:0 24px 0 66px}.bars button{font-size:13px}.lg{min-height:20px}}
 </style>
 </head>
 <body>
@@ -233,8 +237,9 @@ function reading(R,G){
   return {...t,now:sum(need,x=>Math.max(0,Math.min(p1(x.b),x.p)-p0(x.b))),goal:sum(need,x=>Math.max(0,x.p-p0(x.b))),done:false};
 }
 /* 今日やること。上から順に1行ずつ。行を入れ替えるときは、この並びの関数を替える。
-   t 題・s 添え書き（画面には出さず、読み上げに使う）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート・form 読んだページの入力を開く */
+   t 題・s 添え書き（画面には出さず、読み上げに使う）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート・names 行の下にいつも名前を出すシート・form 読んだページの入力を開く */
 const sheetUrl=(s,ng)=>`${SHEET}?t=${s.k}${ng?'&ng=1':''}`, sheetName=s=>s.mark+' '+s.n, bookName=b=>b.mark+b.ab;
+const NAMES=3;   // 復習のシートの名前を出す行の数。これより多い日は、終わりの1行を「ほか◯枚」にして、押すと全部出す
 const ROWS=[
   function sheet({P}){
     const L=P.two.filter(o=>o.left).map(o=>({name:sheetName(o.s),left:o.left,href:sheetUrl(o.s)}));
@@ -258,7 +263,7 @@ const ROWS=[
       if(left.length){const ng=left.every(k=>o.y.has(k));list.push({name:sheetName(o.s),left:left.length,ng,href:sheetUrl(o.s,ng)})}
     }
     const wait=!P.read&&!T.done;   // 今日のページを入れるまでは、範囲が決まらない
-    const r={t:'今日の復習',now,goal,unit:'空欄',done:!list.length&&!wait,list:list.length>1?list:null};
+    const r={t:'今日の復習',now,goal,unit:'空欄',done:!list.length&&!wait,names:list,list:list.length>NAMES?list:null};
     r.s=list.length>1?`残り ${list.length}枚`:list.length?list[0].name+(list[0].ng?'　×'+list[0].left:''):wait?'今日のページを入れると出ます':'';
     r.form=!list.length&&wait;r.href=list.length?list[0].href:SHEET;
     if(!goal&&wait) r.v='未';
@@ -329,9 +334,11 @@ function drawRows(D){
   const f=document.activeElement&&document.activeElement.dataset.i;
   D.rows.forEach((r,i)=>{
     const c=`class="row${r.done?' done':i===D.next?' next':''}" aria-label="${esc(label(r))}"`;
-    put('r'+i,r.form?`<button type="button" data-i="${i}" data-f ${c} aria-expanded="${!$('rd').hidden}" aria-controls="rd">${body(r,i)}</button>`:r.list?`<button type="button" data-i="${i}" ${c} aria-expanded="${!!open[i]}">${body(r,i)}</button>`
-      +(open[i]?`<div class="sub">${r.list.map(x=>`<a href="${x.href}"><span>${esc(x.name)}</span><b${x.ng?' class="x"':''}>${x.ng?'×':'残り'}${x.left}</b></a>`).join('')}</div>`:'')
-      :`<a ${c} href="${r.href}">${body(r,i)}</a>`)});
+    const li=x=>`<a href="${x.href}"><span>${esc(x.name)}</span><b${x.ng?' class="x"':''}>${x.ng?'×':'残り'}${x.left}</b></a>`, k=r.names?r.names.length:0, cut=k>NAMES&&!open[i];
+    put('r'+i,(r.form?`<button type="button" data-i="${i}" data-f ${c} aria-expanded="${!$('rd').hidden}" aria-controls="rd">${body(r,i)}</button>`:r.list?`<button type="button" data-i="${i}" ${c} aria-expanded="${!!open[i]}">${body(r,i)}</button>`
+      +(open[i]&&!k?`<div class="sub">${r.list.map(li).join('')}</div>`:'')
+      :`<a ${c} href="${r.href}">${body(r,i)}</a>`)
+      +(k?`<div class="nm">${r.names.slice(0,cut?NAMES-1:k).map(li).join('')}${cut?`<button type="button" data-i="${i}">ほか${k-NAMES+1}枚</button>`:''}</div>`:''))});
   if(f){const e=$('list').querySelector(`[data-i="${f}"]`);if(e)e.focus()}
   $('cnt').textContent=state||`${D.done} / ${D.rows.length}`;
 }
