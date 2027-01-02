@@ -130,8 +130,8 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   W(8, 2, 59); is('次の日の 3:00 の前', ng(), 'l_heikin2/2,l_kaiko1/3'); W(8, 3, 0); is('次の日：○は消え、×はまた出る', ng(), 'l_kaiko2/2,l_heikin2/2');
   put('l_kaiko', '0', (i) => i === 2); put('l_kaiko', '1', (i) => i === 2); W(9, 12); is('同じ日に×から○', ng(), 'l_heikin2/2,l_kaiko1/1'); put('l_kaiko', '1', (i) => i === 1); put('l_kaiko', '0', (i) => i === 1); W(10, 12); is('同じ日に○から×', ng(), 'l_heikin2/2,l_kaiko1/1');
   // 2枚に入った空欄は、持ち越しにも範囲にも出さない
-  reset(); W(1, 12); page('07', 1, E('07')); page('01', 1, 76); W(5, 12); put('rourei', '0', (i) => i < 3); W(6, 12); is('2枚に入ったシートの持ち越し', `${two()} ${ng()}`, 'rourei,furikae '); put('rourei', '1', (i) => i < 3); is('解いても④には出ない', ng(), '');
-  reset(); W(0, 12); full('rourei'); W(1, 12); page('07', 1, 70); W(5, 12); page('07', 5, 140); is('2枚と範囲の重なり：2枚だけに出す', `${two().split(',')[0]} ${plan().range.some((x) => x.s.k === 'rourei')}`, 'rourei false'); is('範囲のほかのシートは出る', plan().range.length > 0, true);
+  reset(); W(1, 12); page('07', 1, E('07')); page('01', 1, 76); W(5, 12); put(S7[0], '0', (i) => i < 3); W(6, 12); is('2枚に入ったシートの持ち越し', `${two()} ${ng()}`, `${S7[0]},${S7[1]} `); put(S7[0], '1', (i) => i < 3); is('解いても④には出ない', ng(), '');
+  reset(); W(0, 12); full('rourei'); W(1, 12); S7.slice(0, S7.indexOf('rourei')).forEach((k) => full(k)); page('07', 1, 70); W(5, 12); page('07', 5, 140); is('2枚と範囲の重なり：2枚だけに出す', `${two().split(',')[0]} ${plan().range.some((x) => x.s.k === 'rourei')}`, 'rourei false'); is('範囲のほかのシートは出る', plan().range.length > 0, true);
   reset(); W(1, 12); page('01', 1, 88); W(5, 12); { const a = plan().two.map((x) => x.s.k); page('01', 5, 108); const P = plan(); is('ページを入れても2枚は替わらない', P.two.map((x) => x.s.k).join(), a.join()); }
   // ①の後は横断、⑧。全部済んだら古い順。1枚だけ残った日も、古いシートを足して2枚にする
   const done7 = () => { reset(); W(1, 12); end('01', '02', '03', '04', '05', '06', '07'); ['01', '02', '03', '04', '05', '06', '07'].forEach((b, i) => { W(2 + i, 12); list(b).forEach((k) => full(k)); }); };
