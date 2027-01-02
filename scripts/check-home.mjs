@@ -205,26 +205,29 @@ for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox
   is('読んだページは、この画面の入力を開く', row(3).form, true);
   // 今日の復習
   const rv = () => { const r = row(4); return `${show(r)}${r.names.length > 1 ? r.names.map((x) => ` ${x.name.slice(2)}${x.ng ? '×' : '残'}${x.left}`).join('') : ''}`; };
+  const lf = () => row(4).names.reduce((a, x) => a + x.left, 0);   // 残りの空欄の数
   reset(); W(19, 12); page('01', 19, 88); W(20, 12); is('今日のページがまだ・×も無い', `${rv()} ${row(4).s} ${row(4).form}`, '未 今日のページを入れると出ます true');
   page('01', 20, 0); is('取り消しだけ', rv(), '未'); page('01', 20, 88); is('進んでいないページを入れた', rv(), 'なし完');
   const r7 = () => { reset(); W(1, 12); end('07'); W(19, 12); };   // ⑦を出しておき、①のシートが今日の2枚に入らないようにする
-  r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); is('持ち越しの×だけ・ページはまだ', `${rv()} ${row(4).s} ${row(4).href}`, '0/4 ① 解雇の制限と予告　×4 sheets.html?t=l_kaiko&ng=1');
-  put('l_kaiko', '1', (i) => i === 0); is('×を○にした', rv(), '1/4'); put('l_kaiko', '0', (i) => i === 1); is('×をまた×にした', rv(), '2/4'); put('l_kaiko', '1', (i) => i === 1); is('付け直した', rv(), '2/4');
-  put('l_kaiko', '0', (i) => i === 10); is('持ち越しでない空欄を解いた', rv(), '2/4');
-  put('l_kaiko', '1', (i) => i < 4); is('持ち越しは全部・ページがまだ', `${rv()} ${row(4).s}`, '4/4 今日のページを入れると出ます');
-  page('01', 20, 77); const nk = row(4); is('ページを入れた', nk.goal >= 4 && nk.now >= 4, true);
+  r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); is('持ち越しの×だけ・ページはまだ', `${rv()} ${row(4).s} ${row(4).href}`, '0/1 ① 解雇の制限と予告　×4 sheets.html?t=l_kaiko&ng=1');
+  put('l_kaiko', '1', (i) => i === 0); is('×を○にした', `${rv()} ${lf()}`, '0/1 3'); put('l_kaiko', '0', (i) => i === 1); is('×をまた×にした', `${rv()} ${lf()}`, '0/1 2'); put('l_kaiko', '1', (i) => i === 1); is('付け直した', `${rv()} ${lf()}`, '0/1 2');
+  put('l_kaiko', '0', (i) => i === 10); is('持ち越しでない空欄を解いた', `${rv()} ${lf()}`, '0/1 2');
+  put('l_kaiko', '1', (i) => i < 4); is('持ち越しは全部・ページがまだ', `${rv()} ${row(4).s}`, '1/1 今日のページを入れると出ます');
+  page('01', 20, 77); const nk = plan(); is('ページを入れた', row(4).goal, new Set([...nk.ng, ...nk.range].map((x) => x.s.k)).size);
   r7(); full('l_kaiko', 4); page('01', 19, 76); W(20, 12); page('01', 20, 88);
   const P0 = plan(), want = (() => { const u = new Set(); for (const x of [...P0.ng, ...P0.range]) x.keys.forEach((k) => u.add(x.s.k + k)); return u.size; })();
-  is('範囲と×を合わせる', `${row(4).now}/${row(4).goal}`, `0/${want}`); if (row(4).names.length < 2) fail('2枚以上の試しになっていない');
+  is('範囲と×を合わせる', `${row(4).now}/${row(4).goal} ${lf()}`, `0/${new Set([...P0.ng, ...P0.range].map((x) => x.s.k)).size} ${want}`); if (row(4).names.length < 2) fail('2枚以上の試しになっていない');
   // 復習のシートの名前。1枚でも出し、済んだら出さない。3枚までは全部、4枚からは畳む
   for (const k of [0, 1, 3, 4, 6]) {
     r7(); page('01', 19, 88); const a = list('01').slice(0, k); a.forEach((x) => full(x, 2)); W(20, 12); page('01', 20, 88); const r = row(4);
     is(`${k}枚の日の名前`, r.names.map((x) => `${x.name}×${x.left} ${x.href}`).join(), a.map((x) => `① ${sh(x).n}×2 sheets.html?t=${x}&ng=1`).join()); is(`${k}枚の日に畳む`, !!r.list, k > 3);
-    a.forEach((x) => put(x, '1', (i) => i < 2)); is(`${k}枚とも済んだ`, `${row(4).names.length}${row(4).done}`, '0true');
+    a.forEach((x) => put(x, '1', (i) => i < 1)); is(`${k}枚とも途中まで`, `${show(row(4))} ${lf()}`, k ? `0/${k} ${k}` : 'なし完 0');   // 途中までのシートは数えない
+    a.forEach((x, j) => { put(x, '1', (i) => i < 2); if (j < k - 1) is(`${k}枚のうち${j + 1}枚済んだ`, `${show(row(4))} ${lf()}`, `${j + 1}/${k} ${k - j - 1}`); });
+    is(`${k}枚とも済んだ`, `${show(row(4))} ${row(4).unit} ${row(4).names.length}`, `${k ? `${k}/${k}` : 'なし'}完 枚 0`);
   }
   // 同じ空欄が範囲と持ち越しの×の両方に入る
   r7(); full('l_chingin', 6); page('01', 19, 76); W(20, 12); page('01', 20, 88); const P1 = plan(), rg = P1.range.find((x) => x.s.k === 'l_chingin').keys;
-  is('両方に入る空欄は1回だけ', row(4).goal, P1.range.reduce((a, x) => a + x.keys.length, 0) + P1.ng[0].keys.filter((k) => !rg.includes(k)).length);
+  is('両方に入る空欄は1回だけ', lf(), P1.range.reduce((a, x) => a + x.keys.length, 0) + P1.ng[0].keys.filter((k) => !rg.includes(k)).length);
   if (!P1.ng[0].keys.some((k) => rg.includes(k))) fail('重なりの試しになっていない');
   // 今日の sheet の行
   const r1 = () => { const r = row(1); return `${show(r)} ${[].concat(r.s).join('／')} ${r.list ? r.list.length + '枚から選ぶ' : r.href}`; }, nm = (k) => `⑦ ${sh(k).n}`;
