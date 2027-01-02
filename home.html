@@ -36,7 +36,7 @@ h1{font-size:25px;line-height:1.4;margin:16px 0 10px;display:flex;justify-conten
 h1 span{font-size:17px;color:var(--mute)}
 .list{background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px #0002}
 .row{display:flex;gap:12px;align-items:center;width:100%;min-height:44px;padding:4px 16px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
-.row:first-child{border-top:0}
+.list>.row:first-child,#r0>.row{border-top:0}
 .row:focus-visible,.sub a:focus-visible{outline-offset:-4px}
 .n{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--ring);display:grid;place-items:center;font-weight:700;font-size:13px;line-height:1;color:var(--mute)}
 .t{flex:1;font-size:16px;font-weight:700}
@@ -53,6 +53,13 @@ h1 span{font-size:17px;color:var(--mute)}
 .sub a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 16px 6px 54px;border-top:1px solid var(--line);font-size:15px}
 .sub a:first-child{border-top:0}
 .sub b{flex:none;font-size:14px}.sub .x{color:var(--ng)}
+.rd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
+.rd[hidden],.rd button[hidden],.rd p:empty{display:none}
+.rd select,.rd input{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--edge);border-radius:8px;min-height:44px;padding:0 10px}
+.rd input{width:84px;margin:0 4px}
+.rd button{min-height:44px;padding:0 18px;border:1px solid var(--edge);border-radius:8px;font-weight:700}
+.rd button[type=submit]{background:var(--next);border-color:var(--next);color:#fff}
+.rd p{flex-basis:100%;font-size:13px;color:var(--mute)}
 section{margin-top:28px}
 h2{font-size:15px}
 .sum{font-size:13px;color:var(--mute);margin-top:5px}
@@ -91,7 +98,9 @@ h2{font-size:15px}
   <div class="top"><span id="day"></span><span id="exam"></span></div>
   <div class="warn" id="warn" role="status" hidden><span id="wt"></span><button type="button" id="code" hidden>同期コードを入れる</button></div>
   <h1>今日やること<span id="cnt"></span></h1>
-  <div class="list" id="list"></div>
+  <div class="list" id="list"><div id="r0"></div><div id="r1"></div><div id="r2"></div>
+    <form class="rd" id="rd" hidden><select id="rdB" aria-label="冊"></select><select id="rdD" aria-label="読んだ日"></select><label>p.<input id="rdP" type="number" inputmode="numeric" min="1" max="999" required aria-label="読み終えたページ">まで</label><button type="submit">記録</button><button type="button" id="rdX">取り消し</button><p id="rdS" role="status"></p></form>
+    <div id="r3"></div></div>
   <section id="news" hidden><div class="hd"><h2>統計・白書の記事</h2><button type="button" id="more" aria-expanded="false" aria-controls="past">過去の記事</button></div><div class="list news" id="now"></div><div class="list news" id="past" hidden></div></section>
   <section><div class="hd"><h2>学習時間</h2><p class="sum" id="sum" aria-live="polite"></p></div><div class="bars" id="bars"></div><div class="lg" id="lg"></div></section>
   <section id="text"><h2>テキストの進み</h2><div id="read"></div></section>
@@ -101,7 +110,7 @@ h2{font-size:15px}
 /* 試験日。公示（例年4月）が出たら日付を直し、sure を true にする */
 const EXAM={d:'2027-08-22',sure:false};
 /*CALC
-  数え方は、ドリル（shaichi-ch1-2.html）と sheet（sheets.html）に合わせる。ここは読むだけで、記録は書かない。
+  数え方は、ドリル（shaichi-ch1-2.html）と sheet（sheets.html）に合わせる。書くのは読んだページだけ。
   ドリルの今日の数・時間・読んだページが本体と同じになることを、scripts/check-home.mjs が確かめる。 */
 /* 土日のほかに、テキストの目標を休みの日の分にする日（国民の祝日。内閣府の公表）。次の年の分は、公表されたら足す */
 const HOLIDAYS=['2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23'];
@@ -113,11 +122,13 @@ const today=()=>ymd(dayD());
 const dayOf=ms=>new Date(ms-3*3600e3).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});   // sheet の1日
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const js=s=>{try{return JSON.parse(s)||null}catch(e){return null}};
+/* この画面で入れた読んだページ。{冊:{日付:{p,at}}}。ドリルの記録とは別に持つ（ドリルが手元の記録を書き直しても消えない）。ドリルも読む */
+const RKEY='dd_read_v1';
 /* 冊の記録。手元とクラウドを、問題ごと・日付ごとに新しい方で合わせる */
 function recOf(b,cloud){
   const l=js(ls(b.key))||{}, r=(cloud&&cloud[b.field])||{}, o={p:{...l.p},read:{...l.read},log:{...l.log},n:0,t:0};
   for(const id in r.p||{}) if(!o.p[id]||(r.p[id].at||'')>(o.p[id].at||'')) o.p[id]=r.p[id];
-  for(const k in r.read||{}) if(r.read[k]&&typeof r.read[k].p==='number'&&(!o.read[k]||(r.read[k].at||0)>(o.read[k].at||0))) o.read[k]=r.read[k];
+  for(const rd of [(js(ls(RKEY))||{})[b.no],r.read]) for(const k in rd||{}) if(rd[k]&&typeof rd[k].p==='number'&&(!o.read[k]||(rd[k].at||0)>(o.read[k].at||0))) o.read[k]=rd[k];
   /* 日ごとの時間は大きい方。手元が前の日のままなら、その日の分を確定させてから合わせる */
   if(l.day&&l.day!==today()&&l.n>0) o.log[l.day]=Math.max(o.log[l.day]||0,l.t||0);
   for(const d in r.log||{}) o.log[d]=Math.max(o.log[d]||0,r.log[d]||0);
@@ -182,7 +193,7 @@ function reading(R){
   return {...at(d=>d<=T),now,goal:Math.min(base,rest)};
 }
 /* 今日やること。上から順に1行ずつ。行を入れ替えるときは、この並びの関数を替える。
-   t 題・s 添え書き（画面には出さず、読み上げに使う）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート */
+   t 題・s 添え書き（画面には出さず、読み上げに使う）・now/goal/unit 進み・v 進みの代わりに出す言葉・done 終わり・href 押した先・list 開いて選ぶシート・form 読んだページの入力を開く */
 const sheetUrl=(s,ng)=>`${SHEET}?t=${s.k}${ng?'&ng=1':''}`, sheetName=s=>s.mark+' '+s.n, bookName=b=>b.mark+b.ab;
 const ROWS=[
   function sheet({P}){
@@ -196,7 +207,7 @@ const ROWS=[
   },
   function text({T}){
     const b=T.b||T.last;
-    return {t:'テキストを読む',s:T.b?`${bookName(T.b)}　p.${T.p+1} から`:b?`${bookName(b)}　読了`:'',now:T.now,goal:T.goal,unit:'ページ',done:T.now>=T.goal,href:b?`${APP}?b=${b.no}&go=read`:APP};
+    return {t:'テキストを読む',s:T.b?`${bookName(T.b)}　p.${T.p+1} から`:b?`${bookName(b)}　読了`:'',now:T.now,goal:T.goal,unit:'ページ',done:T.now>=T.goal,form:true};
   },
   function review({P,T}){
     const by=new Map(), add=(x,y)=>{const o=by.get(x.s)||{s:x.s,left:0,keys:new Set(),y:new Set()};x.keys.forEach(k=>{o.keys.add(k);if(y)o.y.add(k)});by.set(x.s,o)};
@@ -209,7 +220,7 @@ const ROWS=[
     const wait=!P.read&&T.goal>0;   // 今日のページを入れるまでは、範囲が決まらない
     const r={t:'今日の復習',now,goal,unit:'空欄',done:!list.length&&!wait,list:list.length>1?list:null};
     r.s=list.length>1?`残り ${list.length}枚`:list.length?list[0].name+(list[0].ng?'　×'+list[0].left:''):wait?'今日のページを入れると出ます':'';
-    r.href=list.length?list[0].href:wait?ROWS[2]({T}).href:SHEET;
+    r.form=!list.length&&wait;r.href=list.length?list[0].href:SHEET;
     if(!goal&&wait) r.v='未';
     return r;
   },
@@ -276,11 +287,11 @@ function drawRows(D){
     +`<span class="v">${r.v?`<b class="w">${r.v}</b>`:r.done?`${r.now}${r.unit} <b class="w">完</b>`:`<b>${r.now}</b> / ${r.goal}${r.unit}`}</span>`;
   const label=r=>[r.t,r.v||(r.done?'完、'+r.now+r.unit:`${r.goal}${r.unit}のうち${r.now}${r.unit}`)].concat(r.s).filter(Boolean).join('、');
   const f=document.activeElement&&document.activeElement.dataset.i;
-  put('list',D.rows.map((r,i)=>{
+  D.rows.forEach((r,i)=>{
     const c=`class="row${r.done?' done':i===D.next?' next':''}" aria-label="${esc(label(r))}"`;
-    return r.list?`<button type="button" data-i="${i}" ${c} aria-expanded="${!!open[i]}">${body(r,i)}</button>`
+    put('r'+i,r.form?`<button type="button" data-i="${i}" data-f ${c} aria-expanded="${!$('rd').hidden}" aria-controls="rd">${body(r,i)}</button>`:r.list?`<button type="button" data-i="${i}" ${c} aria-expanded="${!!open[i]}">${body(r,i)}</button>`
       +(open[i]?`<div class="sub">${r.list.map(x=>`<a href="${x.href}"><span>${esc(x.name)}</span><b${x.ng?' class="x"':''}>${x.ng?'×':'残り'}${x.left}</b></a>`).join('')}</div>`:'')
-      :`<a ${c} href="${r.href}">${body(r,i)}</a>`}).join(''));
+      :`<a ${c} href="${r.href}">${body(r,i)}</a>`)});
   if(f){const e=$('list').querySelector(`[data-i="${f}"]`);if(e)e.focus()}
   $('cnt').textContent=state||`${D.done} / ${D.rows.length}`;
 }
@@ -292,6 +303,51 @@ function drawText(R){
   $('text').hidden=!end.length&&!on.length;
   put('read',(on.length?on:[null]).map((x,i)=>`<p class="sum">${!i&&fin?`<span>${fin} 読了</span>`:''}${x?`<span>${x.b.mark} <b>p.${x.m}</b> / ${x.b.end}</span>`:''}</p>${x?`<span class="bar"><i style="width:${x.m/x.b.end*100}%"></i></span>`:''}`).join(''));
 }
+/* 読んだページの入力（2027-01-02 木下氏。ドリルから移した）。取り消しは、ほかの端末に残った値が戻らないように p:0 を新しい時刻で書く */
+const TB=()=>I.books.filter(b=>!b.kw), recs=()=>Object.fromEntries(I.books.map(b=>[b.no,recOf(b,cloud)]));
+const rdGet=()=>{const b=TB().find(x=>x.no===$('rdB').value), d=$('rdD').value;return {b,d,r:b&&recOf(b,cloud).read[d]}};
+const rdFill=()=>{const {r}=rdGet();$('rdP').value=r&&r.p>0?r.p:''};
+function rdDays(){
+  const n=dayD(), L=[0,1].map(i=>{const x=new Date(n.getFullYear(),n.getMonth(),n.getDate()-i);return [ymd(x),(i?'昨日 ':'今日 ')+(x.getMonth()+1)+'/'+x.getDate()]}), v=$('rdD').value;
+  if(drawn.rdD===L[0][0]) return;
+  drawn.rdD=L[0][0];$('rdD').innerHTML=L.map(([d,t])=>`<option value="${d}">${t}</option>`).join('');
+  if(v&&!$('rd').hidden&&v===L[1][0]) $('rdD').value=v;   // 入力の途中で 3:00 を過ぎても、選んだ日のまま
+}
+function drawRd(){
+  if($('rd').hidden) return;
+  rdDays();
+  const {b,d,r}=rdGet();
+  $('rdX').hidden=!(r&&r.p>0);
+  $('rdS').textContent=b&&code()&&cloud&&waiting().some(w=>w[0]===b.field&&w[1]===d)?'まだ送っていません（この端末には保存済み）':'';
+}
+function rdOpen(on){
+  $('rd').hidden=!on;
+  if(on){
+    const T=reading(recs()), b=T.b||T.last;
+    $('rdB').innerHTML=TB().map(x=>`<option value="${x.no}"${x===b?' selected':''}>${bookName(x)}</option>`).join('');
+    drawn.rdD='';$('rdD').value='';rdDays();rdFill();
+  }
+  render();
+  if(on) $('rdP').focus();
+}
+function rdSave(p){
+  const {b,d,r}=rdGet(); if(!b||!d) return false;
+  const o=js(ls(RKEY))||{};
+  (o[b.no]||(o[b.no]={}))[d]={p,at:Math.max(Date.now(),((r&&r.at)||0)+1)};   // 直した方が必ず新しくなるようにする
+  try{localStorage.setItem(RKEY,JSON.stringify(o))}catch(e){alert('この端末に保存できませんでした');return false}
+  render();send();return true;
+}
+$('rd').addEventListener('submit',e=>{
+  e.preventDefault();
+  const {b,d}=rdGet(), p=parseInt($('rdP').value,10); if(!b||!(p>0)) return;
+  const R=recs(), T=reading(R), now=T.b||T.last; let m=0; for(const k in R[b.no].read) if(k<d) m=Math.max(m,R[b.no].read[k].p||0);
+  const ask=now&&b!==now?'いま読んでいる冊と違います。':p>b.end?`この冊は p.${b.end} までです。`:p<m?`前の日までに p.${m} まで読んでいます。`:'';   // 冊やページの入れ間違いを防ぐ
+  if(ask&&!confirm(`${ask}\n${bookName(b)} の ${d.slice(5).split('-').map(Number).join('/')} に「p.${p} まで」を記録しますか？`)) return;
+  if(rdSave(p)) rdOpen(false);
+});
+$('rdX').addEventListener('click',()=>{if(rdSave(0))$('rdP').value=''});
+$('rdB').addEventListener('change',()=>{rdFill();drawRd()});
+$('rdD').addEventListener('change',()=>{rdFill();drawRd()});
 /* 統計・白書の記事（data/news.json）。今日の日付の分を出し、過去の分は新しい順。先の日の分は出さない */
 let N=null, past=false;
 const newsOn=d=>({now:N.filter(x=>x.date===d),old:N.filter(x=>x.date<d).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)});
@@ -315,11 +371,32 @@ function render(){
   drawRows(todo(R,marksOf(cloud)));
   drawWeek(week(R,cloud),studyplus(cloud));
   drawText(R);
+  drawRd();
 }
-/* ---- 同期（読むだけ）---- */
+/* ---- 同期。書くのは読んだページだけ ---- */
 const FBCFG={apiKey:"AIzaSyAdU1F-JtSC4j-wvqbaUJGTIosW6mOkEck",authDomain:"sharoushi-quiz-73790.firebaseapp.com",projectId:"sharoushi-quiz-73790",storageBucket:"sharoushi-quiz-73790.firebasestorage.app",messagingSenderId:"859893882829",appId:"1:859893882829:web:b2d05225c3c7acf6612e84"};
 const code=()=>ls('sync_code')||'';
-let ready=false, unsub=null, loading=false;
+let ready=false, unsub=null, loading=false, sending=false, again=false;
+/* クラウドに無いか、クラウドより新しい、手元の読んだページ。[冊のフィールド, 日付, {p,at}] */
+const newer=(a,b)=>!b||typeof b.p!=='number'||(a.at||0)>(b.at||0);
+const waiting=()=>TB().flatMap(b=>{const rd=recOf(b,null).read, c=((cloud||{})[b.field]||{}).read||{};return Object.keys(rd).filter(d=>rd[d]&&typeof rd[d].p==='number'&&newer(rd[d],c[d])).map(d=>[b.field,d,{p:rd[d].p,at:rd[d].at||0}])});
+/* 送る直前にクラウドの今の値を読み、手元の方が新しい日だけを書く。ほかの日とほかのフィールドには触らない。送れなければ手元に残り、つながったときに送り直す */
+async function send(){
+  if(sending){again=true;return}
+  if(!I||!cloud||!ready||!code()||!waiting().length) return;
+  sending=true;
+  try{
+    const db=firebase.firestore(), ref=db.collection('sync').doc(code());
+    await db.runTransaction(async t=>{
+      const s=await t.get(ref), d=(s.exists&&s.data())||{}, out={};
+      for(const [f,day,r] of waiting()) if(newer(r,((d[f]||{}).read||{})[day])) (out[f]||(out[f]={read:{}})).read[day]=r;
+      if(Object.keys(out).length) t.set(ref,out,{merge:true});
+    });
+  }catch(e){again=false}
+  sending=false;
+  if(again){again=false;send()}
+}
+const retry=()=>{if(!code()||navigator.onLine===false)return;if(ready)send();else load()};
 let state='';
 const st=(t,w)=>{state=t;$('warn').hidden=!w;$('wt').textContent=w||'';render()};
 const ONLY='この端末の記録だけを表示しています。';
@@ -330,7 +407,7 @@ function connect(){
   st('接続中…');
   if(!ready){load();return}
   unsub=firebase.firestore().collection('sync').doc(c).onSnapshot(s=>{
-    cloud=(s.exists&&s.data())||{};st('');
+    cloud=(s.exists&&s.data())||{};st('');send();
   },()=>st('','同期できません。'+ONLY));
 }
 async function load(){
@@ -338,12 +415,12 @@ async function load(){
   const late=setTimeout(()=>{if(!cloud)st('','同期につながりません。'+ONLY)},15000);
   try{
     for(const n of ['app','auth','firestore'])await new Promise((ok,ng)=>{const x=document.createElement('script');x.src='https://www.gstatic.com/firebasejs/10.12.5/firebase-'+n+'-compat.js';x.onload=ok;x.onerror=ng;document.head.append(x)});
-    firebase.initializeApp(FBCFG);
+    if(!firebase.apps.length) firebase.initializeApp(FBCFG);
     await firebase.auth().signInAnonymously();
     ready=true;connect();
   }catch(e){clearTimeout(late);loading=false;st('','同期できません。'+ONLY)}
 }
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){open[b.dataset.i]=!open[b.dataset.i];render()}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&'f' in b.dataset)rdOpen($('rd').hidden);else if(b){open[b.dataset.i]=!open[b.dataset.i];render()}});
 $('more').addEventListener('click',()=>{past=!past;drawNews()});
 $('bars').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick=pick===b.dataset.d?'':b.dataset.d;render()});
 $('code').addEventListener('click',()=>{const c=(prompt('アプリと同じ同期コードを入れてください')||'').trim();if(!c)return;try{localStorage.setItem('sync_code',c)}catch(e){}connect()});
@@ -351,13 +428,14 @@ $('code').addEventListener('click',()=>{const c=(prompt('アプリと同じ同�
 {const q=new URLSearchParams(location.search), set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, c=q.get('sync');
  if(c&&c!==code()&&(!code()||confirm('同期コードを、リンクに含まれているものに切り替えますか？')))set('sync_code',c);
  for(const [p,k] of [['ov','obsidian_vault'],['of','obsidian_folder'],['om','obsidian_mode']])if(q.get(p)&&!ls(k))set(k,q.get(p))}
-fetch('data/home.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{I=d;render()}).catch(()=>{$('warn').hidden=false;$('wt').textContent='読み込めませんでした。通信を確かめて、開き直してください。'});
+fetch('data/home.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{I=d;render();send()}).catch(()=>{$('warn').hidden=false;$('wt').textContent='読み込めませんでした。通信を確かめて、開き直してください。'});
 fetch('data/news.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{N=d;drawNews()}).catch(()=>{$('news').hidden=false;$('more').hidden=true;$('now').innerHTML='<p>記事を読み込めませんでした</p>'});
 connect();
 /* ドリルや sheet から戻ったとき・日付が変わったときに数え直す */
 addEventListener('pageshow',e=>{if(e.persisted)render()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')render()});
-setInterval(()=>{if(document.visibilityState==='visible')render()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){render();retry()}});
+addEventListener('online',retry);
+setInterval(()=>{if(document.visibilityState==='visible'){render();retry()}},60000);
 </script>
 </body>
 </html>
