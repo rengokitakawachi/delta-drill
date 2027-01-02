@@ -48,6 +48,11 @@ function records(now) {   // 手元とクラウドの仮の記録。段階・前
 }
 let n = 0;
 const same = (what, a, b) => { n++; if (a !== b) fail(`${what}：画面 ${a} ／ トップページ ${b}`); };
+// 3画面の色をそろえる（2027-01-02）。home の :root にある名前を drill・sheet でも使うときは、同じ値にする
+const tokens = (t) => Object.fromEntries([...t.slice(t.indexOf(':root{'), t.indexOf('</style>')).split('}')[0].matchAll(/--(\w+):((?:light-dark\([^)]*\)|[^;}])+)/g)].map((m) => [m[1], m[2].trim()]));
+{ const base = tokens(home), two = { 'drill': tokens(app), 'sheet': tokens(sheet) };
+  for (const [n, k] of Object.entries(two)) for (const c in k) if (c in base && base[c] !== k[c]) fail(`色 --${c} が、home は ${base[c]}、${n} は ${k[c]}`);
+  for (const c in two.drill) if (c in two.sheet && two.sheet[c] !== two.drill[c]) fail(`色 --${c} が、drill は ${two.drill[c]}、sheet は ${two.sheet[c]}`); }
 for (const [f, t] of [['home.html', home], ['sheets.html', sheet]]) for (const [, c] of t.matchAll(/<script>([\s\S]*?)<\/script>/g)) try { new vm.Script(c); } catch (e) { fail(`${f} のスクリプトが動かない：${e.message}`); }
 const CALC = home.slice(home.indexOf('/*CALC'), home.indexOf('/*/CALC*/'));
 for (const now of [NOW, NOW - 8 * 3600e3]) for (const off of [null, 'type_off_ox']) {   // 昼と、3:00 より前
